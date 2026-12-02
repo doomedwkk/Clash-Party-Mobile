@@ -1,17 +1,17 @@
 # Desktop-to-mobile feature matrix
 
-Status: **Planned** means a target only; **Investigating** means feasibility must be proven. Nothing below is implemented yet.
+Status: **Partial** means a limited subset exists; **Planned** means a target only; **Investigating** means feasibility must be proven. Platform parity is not implied.
 
 | Feature | Android | iOS | Notes |
 |---|---|---|---|
 | Dashboard / connection state | Planned | Planned | Mobile-first layout |
-| Subscription/profile import | Planned | Planned | Secure credential handling |
+| Subscription/profile import | Partial | Partial | Local YAML/TXT import, local storage, editor, export; remote subscriptions and secure credential handling not implemented |
 | Profile update | Planned | Planned | Error handling and rollback |
 | Proxy list | Planned | Planned | Mihomo controller API |
 | Proxy groups / selection | Planned | Planned | Mihomo controller API |
 | Delay testing | Planned | Planned | Timeout behavior |
 | Rule / Global / Direct modes | Planned | Planned | Core-supported modes |
-| YAML configuration | Investigating | Investigating | Validation and secret protection |
+| YAML configuration | Partial | Partial | Local text editing/import/export only; Mihomo semantic validation and secret protection not implemented |
 | DNS settings | Planned | Planned | Supported core options only |
 | Traffic statistics | Planned | Planned | Core counters |
 | Connection/log view | Planned | Planned | Sensitive-data redaction |
