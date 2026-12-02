@@ -2,7 +2,7 @@
 
 An independent mobile-port project exploring a feature-rich Android and iOS client inspired by the desktop [Clash Party](https://github.com/mihomo-party-org/clash-party) experience.
 
-> **Status: planning / technical validation.** This repository does not yet contain a working mobile client or installable APK/IPA. The first milestone is validating platform-specific Mihomo integration before promising feature parity.
+> **Status: early scaffold / technical validation.** The repository now contains a Tauri 2 + React/Vite app shell and a first responsive navigation/dashboard UI. It is not yet connected to Mihomo and does not produce a functional VPN client or installable mobile APK/IPA. Native VPN integration and device validation remain outstanding.
 
 ## Goals
 - Bring the desktop app's information architecture and visual language to phone-sized screens.
