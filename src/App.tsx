@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 type Page = 'overview' | 'proxies' | 'profiles' | 'connections' | 'logs' | 'settings'
 
@@ -57,7 +57,7 @@ function App() {
 
           {page === 'overview' && <Overview onNavigate={setPage} />}
           {page === 'proxies' && <EmptyPage title="代理节点" description="连接 Mihomo 内核后，这里会显示代理节点和代理组。" />}
-          {page === 'profiles' && <EmptyPage title="配置管理" description="配置导入、订阅更新和 YAML 校验将在此实现。" />}
+          {page === 'profiles' && <ProfileManager />}
           {page === 'connections' && <EmptyPage title="活动连接" description="内核连接跟踪接口尚未接入。" />}
           {page === 'logs' && <EmptyPage title="运行日志" description="内核日志与诊断信息尚未接入。" />}
           {page === 'settings' && <EmptyPage title="应用设置" description="DNS、规则、网络和外观设置将在此实现。" />}
@@ -140,6 +140,117 @@ function QuickAction({ icon, title, onClick }: { icon: string; title: string; on
       <span>{title}</span>
       <span className="quick-arrow">›</span>
     </button>
+  )
+}
+
+
+type StoredProfile = { id: string; name: string; content: string; updatedAt: string }
+
+function ProfileManager() {
+  const [profiles, setProfiles] = useState<StoredProfile[]>(() => {
+    try { return JSON.parse(localStorage.getItem('clash-party-mobile-profiles') || '[]') as StoredProfile[] }
+    catch { return [] }
+  })
+  const [selected, setSelected] = useState<string>('')
+  const [message, setMessage] = useState('配置文件仅保存在本机应用存储中')
+  const [draftName, setDraftName] = useState('')
+
+  useEffect(() => {
+    localStorage.setItem('clash-party-mobile-profiles', JSON.stringify(profiles))
+  }, [profiles])
+
+  async function importFile(file?: File) {
+    if (!file) return
+    if (!/\\.(ya?ml|txt)$/i.test(file.name)) {
+      setMessage('文件格式不支持，请选择 .yaml、.yml 或 .txt 文件')
+      return
+    }
+    try {
+      const content = await file.text()
+      const profile: StoredProfile = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: file.name,
+        content,
+        updatedAt: new Date().toLocaleString()
+      }
+      setProfiles(current => [profile, ...current])
+      setSelected(profile.id)
+      setMessage(`已导入 ${file.name}。当前版本只负责本地保存，尚未进行 Mihomo YAML 校验。`)
+    } catch {
+      setMessage('读取文件失败，请重试')
+    }
+  }
+
+  function createBlank() {
+    const name = draftName.trim() || `新配置 ${profiles.length + 1}.yaml`
+    const profile: StoredProfile = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      content: 'mixed-port: 7890\\nmode: rule\\nlog-level: info\\n',
+      updatedAt: new Date().toLocaleString()
+    }
+    setProfiles(current => [profile, ...current])
+    setSelected(profile.id)
+    setDraftName('')
+    setMessage('已创建本地配置草稿；尚未通过 Mihomo 校验')
+  }
+
+  const active = profiles.find(profile => profile.id === selected)
+  function updateContent(content: string) {
+    setProfiles(current => current.map(profile =>
+      profile.id === selected ? { ...profile, content, updatedAt: new Date().toLocaleString() } : profile
+    ))
+  }
+  function exportActive() {
+    if (!active) return
+    const blob = new Blob([active.content], { type: 'text/yaml;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = active.name.endsWith('.yaml') || active.name.endsWith('.yml') ? active.name : `${active.name}.yaml`
+    anchor.click()
+    URL.revokeObjectURL(url)
+    setMessage('已导出当前配置文件')
+  }
+
+  return (
+    <div className="content-stack">
+      <section className="panel">
+        <div className="panel-heading">
+          <div><h2>本地配置</h2><p>导入、编辑和导出 YAML 配置</p></div>
+          <span className="coming-soon">{profiles.length} 个文件</span>
+        </div>
+        <div className="quick-grid">
+          <label className="quick-action">
+            <span className="quick-icon">＋</span><span>导入配置文件</span>
+            <input aria-label="导入 YAML 配置" type="file" accept=".yaml,.yml,.txt,text/plain" style={{display:'none'}} onChange={event => { void importFile(event.target.files?.[0]); event.currentTarget.value = '' }} />
+          </label>
+          <button className="quick-action" onClick={createBlank}><span className="quick-icon">▤</span><span>新建空白配置</span><span className="quick-arrow">›</span></button>
+        </div>
+        {profiles.length === 0 ? (
+          <div className="empty-panel"><div className="empty-symbol">▤</div><h2>还没有配置文件</h2><p>导入现有 YAML 文件，或创建一个本地草稿。</p></div>
+        ) : (
+          <div className="profile-list">
+            {profiles.map(profile => (
+              <button key={profile.id} className={selected === profile.id ? 'nav-item active' : 'nav-item'} onClick={() => setSelected(profile.id)}>
+                <span className="nav-icon">▤</span><span>{profile.name}</span><span className="quick-arrow">›</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+      {active && (
+        <section className="panel">
+          <div className="panel-heading"><div><h2>{active.name}</h2><p>最后修改：{active.updatedAt}</p></div></div>
+          <textarea aria-label="配置文件内容" value={active.content} onChange={event => updateContent(event.target.value)} spellCheck={false} style={{width:'100%',minHeight:280,resize:'vertical',fontFamily:'ui-monospace,monospace',fontSize:13,lineHeight:1.5,padding:14,borderRadius:12,border:'1px solid var(--border, #303642)',background:'var(--surface, #171b23)',color:'inherit'}} />
+          <div className="quick-grid">
+            <button className="primary-button" onClick={exportActive}>导出 YAML</button>
+            <button className="quick-action" onClick={() => { setProfiles(current => current.filter(profile => profile.id !== selected)); setSelected(''); setMessage('已删除本地配置') }}>删除配置</button>
+          </div>
+        </section>
+      )}
+      <section className="notice"><strong>当前能力边界</strong><p>{message}。尚未连接 Mihomo 内核，因此配置不能启动代理、更新订阅或执行真实 YAML 语义校验。</p></section>
+    </div>
   )
 }
 
