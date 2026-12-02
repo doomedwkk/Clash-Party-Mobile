@@ -50,3 +50,18 @@ Reference source: https://github.com/mihomo-party-org/clash-party/tree/v2.0.5
 ### Porting implication
 
 Do not attempt to wrap the existing Electron output. First isolate reusable domain logic and visual assets, then rebuild navigation/layout for a mobile host and implement OS VPN integration natively. Treat Electron IPC, system proxy, desktop updater/tray/window features, and native Node modules as replacement work rather than reusable mobile code.
+
+## Core candidate review: ProjectClash stack
+
+Reviewed public source documentation and build metadata:
+
+- [ProjectClash/Clash](https://github.com/ProjectClash/Clash) is a GPL-3.0 mihomo-derived kernel. Its Makefile includes an android-arm64 build target and its README documents a Go binding that builds an Apple Clash.xcframework. Its stated upstream engine baseline is v1.19.34.
+- [ProjectClash/Clash-Adapter](https://github.com/ProjectClash/Clash-Adapter) provides Swift packet-flow bridge and provider-lifecycle components. Its README explicitly says it does not provide a complete Packet Tunnel provider or app.
+- [ProjectClash/Clash-Client](https://github.com/ProjectClash/Clash-Client) is a native Apple client/extension reference. Its Dependencies.lock.json pins the tested kernel and adapter commits; its build guide documents iOS 15+, Xcode, Network Extension, App Groups, and signing requirements.
+
+Candidate references:
+- Kernel: https://github.com/ProjectClash/Clash
+- Adapter: https://github.com/ProjectClash/Clash-Adapter
+- Apple client reference: https://github.com/ProjectClash/Clash-Client
+
+**Important:** these are candidate upstream dependencies, not integrated or tested in this repository. The Android Makefile target only produces a core binary; it does not implement Android VpnService or prove TUN packet handoff. The Apple SDK build guide only proves framework generation; it does not prove our app's extension lifecycle, signing, or runtime. Pin exact source commits before adding dependencies.
