@@ -28,3 +28,21 @@ Keep VPN integration native. Reuse upstream UI concepts and platform-neutral dom
 - iOS minimum deployment target and signing/distribution model.
 - Android minimum SDK and supported ABIs.
 - Whether Smart Core, WebDAV, and arbitrary config editing are safe and practical on mobile.
+
+## Kernel integration research (December 2026)
+
+The following public upstream projects provide a concrete starting point; they are candidates, not yet integrated dependencies:
+
+- [ProjectClash/Clash](https://github.com/ProjectClash/Clash) describes itself as a mihomo-derived kernel with Go bindings and an Apple SDK build that produces Clash.xcframework. Its Makefile also contains an Android ARM64 build target. The current source declares upstream engine version v1.19.34.
+- [ProjectClash/Clash-Adapter](https://github.com/ProjectClash/Clash-Adapter) contains Swift packet-flow bridge and provider-lifecycle components. Its own README explicitly says these components are not a proxy engine, application UI, or complete Packet Tunnel provider.
+- [ProjectClash/Clash-Client](https://github.com/ProjectClash/Clash-Client) is a native Apple app/extension reference. Its Dependencies.lock.json pins exact kernel and adapter commits. It documents iOS 15+ deployment, Xcode-based signing, Network Extension and App Groups setup.
+
+### Proposed integration direction
+
+- **Android:** evaluate the Android ARM64 target from ProjectClash/Clash as a core binary, then build a Kotlin VpnService adapter around the supported packet/TUN handoff. The Makefile target alone is not proof of a working Android VPN integration.
+- **iOS:** use the pinned Apple XCFramework and study the matching Adapter/Client revisions for Packet Tunnel lifecycle, packet flow, shared storage, and signing. The adapter must be treated as a component, not a drop-in complete VPN app.
+- **UI:** keep the mobile interface independent of Electron. A shared React Native UI with Kotlin/Swift native VPN modules is a candidate because the desktop renderer is React/TypeScript, but DOM components and Electron IPC cannot be reused directly. Confirm with a small vertical spike before committing the entire app to this stack.
+
+### License gate
+
+The desktop Clash Party source is GPL-3.0. The ProjectClash kernel, adapter, and client repositories also declare GPL-3.0. Any code copied, modified, statically linked, or distributed from these projects requires a distribution/compliance review and appropriate notices and corresponding source availability. Do not silently mix incompatible licensing assumptions or strip attribution.
