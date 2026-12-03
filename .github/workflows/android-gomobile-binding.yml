@@ -38,6 +38,11 @@ jobs:
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
 
+      - name: Install Android platform and NDK
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
       - name: Install gomobile
         run: |
           go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
@@ -47,9 +52,6 @@ jobs:
 
       - name: Build Android AAR from pinned Go binding
         working-directory: upstream-clash/bind/clash
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
         run: |
           go mod edit -replace=github.com/ProjectClash/Clash=../..
           mkdir -p ../../artifacts
