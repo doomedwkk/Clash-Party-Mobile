@@ -14,6 +14,8 @@ import app.tauri.plugin.Plugin
 import androidx.activity.result.ActivityResult
 import io.github.oviron.libmihomo.Clash
 import java.io.File
+import java.util.UUID
+import org.json.JSONObject
 
 @InvokeArg
 internal class CoreActionArgs {
