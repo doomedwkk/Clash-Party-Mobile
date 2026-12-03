@@ -109,6 +109,41 @@ function App() {
 }
 
 function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page: Page) => void; runtimeInfo: RuntimeInfo | null; runtimeError: string }) {
+  const [vpnBusy, setVpnBusy] = useState(false)
+  const [vpnMessage, setVpnMessage] = useState('尚未启动')
+  const [vpnRunning, setVpnRunning] = useState(false)
+
+  async function toggleVpn() {
+    if (vpnBusy) return
+    setVpnBusy(true)
+    try {
+      if (vpnRunning) {
+        await invoke('plugin:clash-core|stopVpn')
+        setVpnRunning(false)
+        setVpnMessage('已提交停止请求')
+      } else {
+        const profiles = JSON.parse(localStorage.getItem('clash-party-mobile-profiles') || '[]') as StoredProfile[]
+        const profile = profiles[0]
+        if (!profile?.content?.trim()) {
+          setVpnMessage('请先在「配置」页面导入或创建 YAML 配置')
+          return
+        }
+        const permission = await invoke<{ granted: boolean }>('plugin:clash-core|requestVpnPermission')
+        if (!permission.granted) {
+          setVpnMessage('未获得系统 VPN 授权')
+          return
+        }
+        await invoke('plugin:clash-core|startVpn', { config: profile.content })
+        setVpnRunning(true)
+        setVpnMessage('启动请求已提交；正在初始化 Mihomo 和 TUN')
+      }
+    } catch (error) {
+      setVpnMessage(String(error))
+    } finally {
+      setVpnBusy(false)
+    }
+  }
+
   return (
     <div className="content-stack">
       <section className="hero-card">
@@ -116,9 +151,11 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
           <span className="pill"><span className="state-dot" /> 尚未启动</span>
           <span className="muted-text">Mihomo Core</span>
         </div>
-        <div className="hero-title">代理服务未运行</div>
-        <p>完成内核和系统 VPN 接入后，即可在此启动代理服务。</p>
-        <button className="primary-button" disabled>内核接入后可启动</button>
+        <div className="hero-title">{vpnRunning ? '代理服务启动中' : '代理服务未运行'}</div>
+        <p>{vpnMessage}。Android 端将请求系统 VPN 授权，并使用当前配置启动 Mihomo。</p>
+        {runtimeInfo?.platform === 'android'
+          ? <button className="primary-button" onClick={() => void toggleVpn()} disabled={vpnBusy}>{vpnBusy ? '请稍候…' : vpnRunning ? '停止代理服务' : '启动代理服务'}</button>
+          : <button className="primary-button" disabled>Android 原生 VPN 接口</button>}
       </section>
 
       <section className="panel">
