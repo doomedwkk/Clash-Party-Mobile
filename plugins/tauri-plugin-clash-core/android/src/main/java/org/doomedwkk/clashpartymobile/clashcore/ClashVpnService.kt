@@ -66,8 +66,7 @@ class ClashVpnService : VpnService() {
 
     private fun startCore(profilePath: String) {
         try {
-            if (!Clash.isLoaded()) Clash.load(applicationInfo.nativeLibraryDir)
-            Clash.assertReady()
+            MihomoRuntime.ensureReady(applicationInfo.nativeLibraryDir)
             // libmihomo reads the active profile from <home-dir>/config.yaml.
             // quickSetup does not accept a profile path in SetupParams.
             val homeDir = File(filesDir, "mihomo")

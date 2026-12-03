@@ -83,8 +83,7 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
         try {
             val args = invoke.parseArgs(ValidateConfigArgs::class.java)
             require(args.config.isNotBlank()) { "A YAML profile is required" }
-            if (!Clash.isLoaded()) Clash.load(activity.applicationInfo.nativeLibraryDir)
-            Clash.assertReady()
+            MihomoRuntime.ensureReady(activity.applicationInfo.nativeLibraryDir)
             val profile = File(activity.cacheDir, "clash-party-validate-${UUID.randomUUID()}.yaml")
             profile.writeText(args.config, Charsets.UTF_8)
             val action = JSONObject()
@@ -113,8 +112,7 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun invokeAction(invoke: Invoke) {
         try {
-            if (!Clash.isLoaded()) Clash.load(activity.applicationInfo.nativeLibraryDir)
-            Clash.assertReady()
+            MihomoRuntime.ensureReady(activity.applicationInfo.nativeLibraryDir)
             val args = invoke.parseArgs(CoreActionArgs::class.java)
             require(args.method.isNotBlank()) { "An action method is required" }
             val action = JSONObject()
@@ -171,12 +169,7 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
         var bridgeAbi = -1
         var coreStatus = "Mihomo core has not been loaded."
         try {
-            if (!Clash.isLoaded()) Clash.load(activity.applicationInfo.nativeLibraryDir)
-            Clash.assertReady()
-            bridgeAbi = Clash.bridgeABI()
-            check(bridgeAbi == Clash.EXPECTED_BRIDGE_ABI) {
-                "Mihomo bridge ABI mismatch: expected ${Clash.EXPECTED_BRIDGE_ABI}, got $bridgeAbi"
-            }
+            bridgeAbi = MihomoRuntime.ensureReady(activity.applicationInfo.nativeLibraryDir)
             coreLoaded = true
             coreStatus = "Mihomo native core loaded (bridge ABI $bridgeAbi)."
         } catch (error: Throwable) {
