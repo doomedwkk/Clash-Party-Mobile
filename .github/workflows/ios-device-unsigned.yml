@@ -1,0 +1,61 @@
+name: iOS device unsigned IPA (UI preview)
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["bootstrap/**"]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "plugins/**"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/ios-device-unsigned.yml"
+
+jobs:
+  ios-device-unsigned:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Initialize iOS project
+        run: npm run tauri -- ios init --ci
+
+      - name: Build unsigned device IPA
+        run: npm run tauri -- ios build --debug --target aarch64 --no-sign --ci
+
+      - name: Verify IPA and mark its limitations
+        shell: bash
+        run: |
+          set -euo pipefail
+          IPA="$(find src-tauri/gen/apple/build -type f -name '*.ipa' | head -n 1)"
+          test -n "$IPA"
+          echo "IPA=$IPA"
+          du -h "$IPA"
+          echo "This is an unsigned UI preview. It has no Packet Tunnel extension and cannot route VPN traffic."
+
+      - name: Upload unsigned device IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: clash-party-mobile-ios-device-unsigned-ui-preview
+          path: src-tauri/gen/apple/build/**/*.ipa
+          if-no-files-found: error
+          retention-days: 14
