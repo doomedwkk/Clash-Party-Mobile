@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { validateYamlSyntax } from './lib/yaml'
+
+type RuntimeInfo = {
+  platform: string
+  osVersion: string
+  architecture: string
+  mihomoEmbedded: boolean
+  vpnTunnelReady: boolean
+  statusMessage: string
+}
 
 type Page = 'overview' | 'proxies' | 'profiles' | 'connections' | 'logs' | 'settings'
 
@@ -14,6 +24,23 @@ const navigation: { id: Page; label: string; icon: string }[] = [
 
 function App() {
   const [page, setPage] = useState<Page>('overview')
+  const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null)
+  const [runtimeError, setRuntimeError] = useState('正在检测原生运行环境…')
+
+  useEffect(() => {
+    let mounted = true
+    invoke<RuntimeInfo>('plugin:clash-core|get_runtime_info')
+      .then(info => {
+        if (mounted) {
+          setRuntimeInfo(info)
+          setRuntimeError('')
+        }
+      })
+      .catch(() => {
+        if (mounted) setRuntimeError('原生桥接未响应；如果当前是浏览器预览，这是正常的。')
+      })
+    return () => { mounted = false }
+  }, [])
 
   return (
     <div className="app-shell">
@@ -25,7 +52,7 @@ function App() {
             <div className="brand-subtitle">MOBILE</div>
           </div>
         </div>
-        <div className="engine-state"><span className="state-dot" /> 内核未连接</div>
+        <div className="engine-state"><span className="state-dot" /> {runtimeInfo ? (runtimeInfo.vpnTunnelReady ? 'VPN 已就绪' : '原生桥接已连接') : '内核未连接'}</div>
       </header>
 
       <div className="workspace">
@@ -56,7 +83,7 @@ function App() {
             <button className="icon-button" aria-label="更多选项">···</button>
           </div>
 
-          {page === 'overview' && <Overview onNavigate={setPage} />}
+          {page === 'overview' && <Overview onNavigate={setPage} runtimeInfo={runtimeInfo} runtimeError={runtimeError} />}
           {page === 'proxies' && <EmptyPage title="代理节点" description="连接 Mihomo 内核后，这里会显示代理节点和代理组。" />}
           {page === 'profiles' && <ProfileManager />}
           {page === 'connections' && <EmptyPage title="活动连接" description="内核连接跟踪接口尚未接入。" />}
@@ -81,7 +108,7 @@ function App() {
   )
 }
 
-function Overview({ onNavigate }: { onNavigate: (page: Page) => void }) {
+function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page: Page) => void; runtimeInfo: RuntimeInfo | null; runtimeError: string }) {
   return (
     <div className="content-stack">
       <section className="hero-card">
@@ -92,6 +119,20 @@ function Overview({ onNavigate }: { onNavigate: (page: Page) => void }) {
         <div className="hero-title">代理服务未运行</div>
         <p>完成内核和系统 VPN 接入后，即可在此启动代理服务。</p>
         <button className="primary-button" disabled>内核接入后可启动</button>
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div><h2>原生运行环境</h2><p>Android / iOS 桥接检测</p></div>
+          <span className="coming-soon">{runtimeInfo ? '已连接' : '检测中'}</span>
+        </div>
+        {runtimeInfo ? (
+          <>
+            <div className="stat-label">{runtimeInfo.platform} · {runtimeInfo.osVersion} · {runtimeInfo.architecture}</div>
+            <p className="muted-text">{runtimeInfo.statusMessage}</p>
+            <p className="muted-text">Mihomo 内核：{runtimeInfo.mihomoEmbedded ? '已嵌入' : '未嵌入'}；VPN 隧道：{runtimeInfo.vpnTunnelReady ? '已就绪' : '未就绪'}</p>
+          </>
+        ) : <p className="muted-text">{runtimeError}</p>}
       </section>
 
       <section className="stats-grid">
@@ -118,7 +159,7 @@ function Overview({ onNavigate }: { onNavigate: (page: Page) => void }) {
 
       <section className="notice">
         <strong>开发状态</strong>
-        <p>当前为第一版界面骨架，尚未连接 Mihomo 内核，也不会创建 VPN 隧道或转发设备流量。</p>
+        <p>原生诊断桥接已建立；Mihomo 运行时配置、Android VpnService 和 iOS Packet Tunnel 尚未接入，因此目前仍不会创建 VPN 隧道或转发设备流量。</p>
       </section>
     </div>
   )
