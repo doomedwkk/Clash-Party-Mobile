@@ -22,6 +22,53 @@ const navigation: { id: Page; label: string; icon: string }[] = [
   { id: 'settings', label: '设置', icon: '⚙' }
 ]
 
+type TrafficSnapshot = { up: number; down: number }
+type LiveConnection = {
+  id: string
+  upload?: number
+  download?: number
+  chains?: string[]
+  rule?: string
+  rulePayload?: string
+  start?: string
+  metadata?: {
+    network?: string
+    type?: string
+    host?: string
+    destinationIP?: string
+    destinationPort?: string
+    sourceIP?: string
+    sourcePort?: string
+    process?: string
+    processPath?: string
+  }
+}
+
+async function invokeCoreAction(method: string, data = ''): Promise<any> {
+  const response = await invoke<{ raw: string }>('plugin:clash-core|invokeAction', { method, data })
+  if (!response.raw) throw new Error('Mihomo 没有返回结果')
+  const envelope = JSON.parse(response.raw) as { code?: number; data?: any }
+  if (envelope.code !== 0) throw new Error(String(envelope.data ?? 'Mihomo action failed'))
+  return envelope.data
+}
+
+function decodeActionData(value: any): any {
+  return typeof value === 'string' ? JSON.parse(value) : value
+}
+
+function formatBytes(value: number): string {
+  if (!Number.isFinite(value) || value < 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let amount = value
+  let unit = 0
+  while (amount >= 1024 && unit < units.length - 1) { amount /= 1024; unit++ }
+  return `${amount.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
+}
+
+function formatRate(value: number): string {
+  return `${formatBytes(value)}/s`
+}
+
 function App() {
   const [page, setPage] = useState<Page>('overview')
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null)
@@ -86,7 +133,7 @@ function App() {
           {page === 'overview' && <Overview onNavigate={setPage} runtimeInfo={runtimeInfo} runtimeError={runtimeError} />}
           {page === 'proxies' && <ProxyPreviewPage />}
           {page === 'profiles' && <ProfileManager />}
-          {page === 'connections' && <EmptyPage title="活动连接" description="实时连接数据接口正在接入。" />}
+          {page === 'connections' && <ConnectionsPage />}
           {page === 'logs' && <EmptyPage title="运行日志" description="内核日志与诊断信息尚未接入。" />}
           {page === 'settings' && <EmptyPage title="应用设置" description="DNS、规则、网络和外观设置将在此实现。" />}
         </main>
@@ -112,6 +159,37 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
   const [vpnBusy, setVpnBusy] = useState(false)
   const [vpnMessage, setVpnMessage] = useState('尚未启动')
   const [vpnRunning, setVpnRunning] = useState(false)
+  const [traffic, setTraffic] = useState<TrafficSnapshot | null>(null)
+  const [totalTraffic, setTotalTraffic] = useState<TrafficSnapshot | null>(null)
+
+  useEffect(() => {
+    if (runtimeInfo?.platform !== 'android') return
+    let active = true
+    const refreshTraffic = async () => {
+      try {
+        const status = await invoke<{ running: boolean }>('plugin:clash-core|getVpnStatus')
+        if (!status.running) {
+          if (active) { setTraffic(null); setTotalTraffic(null) }
+          return
+        }
+        const [current, total] = await Promise.all([
+          invokeCoreAction('getTraffic'),
+          invokeCoreAction('getTotalTraffic')
+        ])
+        const currentData = decodeActionData(current) as TrafficSnapshot
+        const totalData = decodeActionData(total) as TrafficSnapshot
+        if (active) {
+          setTraffic({ up: Number(currentData.up) || 0, down: Number(currentData.down) || 0 })
+          setTotalTraffic({ up: Number(totalData.up) || 0, down: Number(totalData.down) || 0 })
+        }
+      } catch {
+        if (active) { setTraffic(null); setTotalTraffic(null) }
+      }
+    }
+    void refreshTraffic()
+    const timer = window.setInterval(() => { void refreshTraffic() }, 1000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [runtimeInfo?.platform])
 
   async function toggleVpn() {
     if (vpnBusy) return
@@ -173,10 +251,10 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
       </section>
 
       <section className="stats-grid">
-        <StatCard label="上传速度" value="—" unit="暂无数据" />
-        <StatCard label="下载速度" value="—" unit="暂无数据" />
-        <StatCard label="上传流量" value="—" unit="等待内核" />
-        <StatCard label="下载流量" value="—" unit="等待内核" />
+        <StatCard label="上传速度" value={traffic ? formatRate(traffic.up) : '—'} unit="实时速率" />
+        <StatCard label="下载速度" value={traffic ? formatRate(traffic.down) : '—'} unit="实时速率" />
+        <StatCard label="累计上传" value={totalTraffic ? formatBytes(totalTraffic.up) : '—'} unit="本次内核运行" />
+        <StatCard label="累计下载" value={totalTraffic ? formatBytes(totalTraffic.down) : '—'} unit="本次内核运行" />
       </section>
 
       <section className="panel">
@@ -444,6 +522,90 @@ function ProxyPreviewPage() {
         </section>
       ))}
       <section className="notice"><strong>测速说明</strong><p>当前使用 HTTPS 204 探测地址，测试结果受网络和节点策略影响。代理组切换与测速需要 Android Mihomo 内核已成功加载配置并运行。</p></section>
+    </div>
+  )
+}
+
+function ConnectionsPage() {
+  const [running, setRunning] = useState(false)
+  const [connections, setConnections] = useState<LiveConnection[]>([])
+  const [message, setMessage] = useState('正在连接 Mihomo 内核…')
+  const [busy, setBusy] = useState(false)
+
+  async function refresh() {
+    setBusy(true)
+    try {
+      const status = await invoke<{ running: boolean }>('plugin:clash-core|getVpnStatus')
+      setRunning(status.running)
+      if (!status.running) {
+        setConnections([])
+        setMessage('请先在「概览」页面启动 Android 代理服务')
+        return
+      }
+      const result = decodeActionData(await invokeCoreAction('getConnections'))
+      const list = Array.isArray(result) ? result : (result?.connections ?? result?.items ?? [])
+      setConnections(Array.isArray(list) ? list : [])
+      setMessage(`已读取 ${Array.isArray(list) ? list.length : 0} 条活动连接`)
+    } catch (error) {
+      setMessage(String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    void refresh()
+    const timer = window.setInterval(() => { void refresh() }, 2500)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  async function closeConnection(id: string) {
+    try {
+      await invokeCoreAction('closeConnection', id)
+      await refresh()
+    } catch (error) { setMessage(String(error)) }
+  }
+
+  async function closeAll() {
+    try {
+      await invokeCoreAction('closeAllConnections')
+      await refresh()
+    } catch (error) { setMessage(String(error)) }
+  }
+
+  return (
+    <div className="content-stack">
+      <section className="panel">
+        <div className="panel-heading">
+          <div><h2>活动连接</h2><p>实时读取 Mihomo 连接跟踪器</p></div>
+          <span className="coming-soon">{running ? `${connections.length} 条连接` : '未连接'}</span>
+        </div>
+        <div className="quick-grid">
+          <button className="primary-button" onClick={() => void refresh()} disabled={busy}>{busy ? '刷新中…' : '刷新连接'}</button>
+          <button className="quick-action" onClick={() => void closeAll()} disabled={!running || connections.length === 0}>关闭全部连接</button>
+        </div>
+        <p className="muted-text" style={{marginTop:12}}>{message}</p>
+      </section>
+      {running && connections.length === 0 && <section className="empty-panel"><div className="empty-symbol">⌁</div><h2>暂无活动连接</h2><p>打开网页或应用产生网络请求后，这里会显示连接信息。</p></section>}
+      {connections.map((connection, index) => {
+        const meta = connection.metadata ?? {}
+        const destination = meta.host || [meta.destinationIP, meta.destinationPort].filter(Boolean).join(':') || '未知目标'
+        return (
+          <section className="panel" key={connection.id || `${destination}-${index}`}>
+            <div className="panel-heading">
+              <div><h2>{destination}</h2><p>{meta.network ?? '网络'} · {meta.type ?? '连接'} · {meta.process || meta.processPath || '未知进程'}</p></div>
+              <button className="quick-action" onClick={() => void closeConnection(connection.id)} disabled={!connection.id}>关闭</button>
+            </div>
+            <div className="stats-grid">
+              <StatCard label="上传" value={formatBytes(connection.upload ?? 0)} unit="累计" />
+              <StatCard label="下载" value={formatBytes(connection.download ?? 0)} unit="累计" />
+            </div>
+            <p className="muted-text">规则：{connection.rule || '—'} {connection.rulePayload ? `· ${connection.rulePayload}` : ''}</p>
+            <p className="muted-text">链路：{connection.chains?.join(' → ') || '—'}</p>
+            <p className="muted-text">来源：{[meta.sourceIP, meta.sourcePort].filter(Boolean).join(':') || '—'}</p>
+          </section>
+        )
+      })}
     </div>
   )
 }
