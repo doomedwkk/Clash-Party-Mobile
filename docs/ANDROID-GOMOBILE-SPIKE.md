@@ -46,3 +46,8 @@ The generated `TunOptions` interface supplies addresses, routes, DNS, MTU and ro
 - [ ] Integrate the new `BoxService` lifecycle and migrate controller methods.
 - [ ] Make CI reproducibly build the AAR and package it into the APK.
 - [ ] Run on a physical Android device and verify DNS, IPv4/IPv6, route exclusions, network changes, stop/restart and logs.
+
+
+## Current APK distinction
+
+The latest downloaded Android Debug APK is a successful build of the existing Android integration. Its native library inventory includes `libmihomo-jni.so` and the app's Rust library for `arm64-v8a`. The ProjectClash gomobile AAR described above was generated as a separate API spike and is **not** yet packaged into that APK. Do not confuse the successful AAR spike with a completed migration to the new `BoxService` API.

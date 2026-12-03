@@ -89,3 +89,14 @@ The next engineering spike should add a reproducible post-`tauri ios init` gener
 8. Keep profile and runtime state in the shared App Group container; do not rely on the app process's private sandbox for extension data.
 
 The first extension prototype should only validate install/configure/start/stop and a minimal test route. Full UI/controller parity comes after a signed-device packet-flow test.
+
+
+## CI toolchain compatibility note
+
+The currently downloaded Tauri unsigned IPA reports Xcode 16.4 / iOS SDK 18.5 in its `Info.plist`, with `MinimumOSVersion=15.0`. This confirms the existing app preview's deployment floor includes iOS 16.6.
+
+The current upstream Clash-Client build guide asks for Xcode 27.0 or later. Therefore, do not assume the upstream Swift extension sources compile unchanged in the existing Xcode 16.4 CI environment. Before adding the extension target, either:
+- move the iOS CI runner to an Xcode 27-compatible image and confirm the Tauri iOS toolchain still works there; or
+- isolate the minimal provider/adapter sources and test them against Xcode 16.4, recording any required source/API compatibility changes.
+
+The prebuilt Go XCFramework may be linkable independently of the Swift toolchain version, but this must be verified in an actual Xcode link/build. The current IPA contains no `.appex` Packet Tunnel extension.
