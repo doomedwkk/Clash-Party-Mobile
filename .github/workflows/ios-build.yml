@@ -1,0 +1,48 @@
+name: iOS simulator build check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["bootstrap/**"]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/ios-build.yml"
+
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Initialize Tauri iOS project
+        run: npm run tauri -- ios init --ci
+
+      - name: Build iOS simulator target
+        run: npm run tauri -- ios build --debug --target aarch64-sim --ci
+
+      - name: Upload iOS simulator build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: clash-party-mobile-ios-simulator-debug
+          path: |
+            src-tauri/gen/apple/build/**
+            src-tauri/gen/apple/DerivedData/Build/Products/Debug-iphonesimulator/**
+          if-no-files-found: error
+          retention-days: 14
