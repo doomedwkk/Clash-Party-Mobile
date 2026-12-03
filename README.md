@@ -2,7 +2,7 @@
 
 An independent mobile-port project exploring a feature-rich Android and iOS client inspired by the desktop [Clash Party](https://github.com/mihomo-party-org/clash-party) experience.
 
-> **Status: mobile shell builds; VPN integration pending.** The repository contains a Tauri 2 + React/Vite app shell and a responsive navigation/dashboard UI. GitHub Actions has successfully produced an Android debug APK and an iOS Simulator build. The Android artifact is not yet a functional VPN client; the iOS artifact is not a device IPA. Mihomo core integration, native VPN services, iOS signing, and physical-device validation remain outstanding.
+> **Status: mobile shell builds; VPN integration pending.** The repository contains a Tauri 2 + React/Vite app shell and a responsive navigation/dashboard UI. GitHub Actions has successfully produced an Android debug APK and an iOS Simulator build. The Android artifact is not yet a functional VPN client; the iOS artifact is not a device IPA. The Android ARM64 Mihomo core binary and gomobile AAR now build reproducibly in CI, and the generated Java API has been inspected. The AAR is not yet integrated into the app: the pinned binding revision lacks an Android runtime profile, so native VPN services, iOS signing, and physical-device validation remain outstanding.
 
 ## Goals
 - Bring the desktop app's information architecture and visual language to phone-sized screens.
@@ -22,6 +22,8 @@ An independent mobile-port project exploring a feature-rich Android and iOS clie
 - docs/TECHNICAL-VALIDATION.md — upstream/core/license/signing validation checklist.
 - docs/CI-BUILDS.md — successful build artifacts, CI pipeline scope, and IPA signing requirements.
 - docs/CORE-INTEGRATION-DECISION.md — pinned kernel/adapter references and native VPN integration acceptance criteria.
+- docs/ANDROID-BINDING-API.md — generated Android AAR API inspection, hashes, and runtime-profile compatibility audit.
+- docs/ANDROID-VPNSERVICE-BRIDGE.md — Android VpnService ownership, TUN, socket protection, lifecycle, and device-test contract.
 
 ## Development principles
 1. Treat upstream projects as references/dependencies; do not copy code blindly.
