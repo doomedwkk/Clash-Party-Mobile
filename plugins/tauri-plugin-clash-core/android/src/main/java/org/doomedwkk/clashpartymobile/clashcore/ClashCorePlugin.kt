@@ -1,30 +1,92 @@
 package org.doomedwkk.clashpartymobile.clashcore
 
 import android.app.Activity
+import android.content.Intent
+import android.net.VpnService
 import android.os.Build
+import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import androidx.activity.result.ActivityResult
 import io.github.oviron.libmihomo.Clash
+import java.io.File
+
+@InvokeArg
+internal class StartVpnArgs {
+    lateinit var config: String
+}
 
 @TauriPlugin
 class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
+    @Command
+    fun requestVpnPermission(invoke: Invoke) {
+        val intent = VpnService.prepare(activity)
+        if (intent == null) {
+            invoke.resolve(JSObject().putValue("granted", true))
+        } else {
+            startActivityForResult(invoke, intent, "vpnPermissionResult")
+        }
+    }
+
+    @ActivityCallback
+    fun vpnPermissionResult(invoke: Invoke, result: ActivityResult) {
+        val response = JSObject()
+        response.put("granted", result.resultCode == Activity.RESULT_OK)
+        invoke.resolve(response)
+    }
+
+    @Command
+    fun startVpn(invoke: Invoke) {
+        try {
+            if (VpnService.prepare(activity) != null) {
+                invoke.reject("VPN permission has not been granted")
+                return
+            }
+            val args = invoke.parseArgs(StartVpnArgs::class.java)
+            require(args.config.isNotBlank()) { "A YAML profile is required" }
+            val profile = File(activity.filesDir, "clash-party-active.yaml")
+            profile.writeText(args.config, Charsets.UTF_8)
+            val serviceIntent = Intent(activity, ClashVpnService::class.java).apply {
+                action = ClashVpnService.ACTION_START
+                putExtra(ClashVpnService.EXTRA_PROFILE_PATH, profile.absolutePath)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                activity.startForegroundService(serviceIntent)
+            } else {
+                activity.startService(serviceIntent)
+            }
+            invoke.resolve(JSObject().putValue("accepted", true))
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Unable to start VPN service")
+        }
+    }
+
+    @Command
+    fun stopVpn(invoke: Invoke) {
+        activity.startService(Intent(activity, ClashVpnService::class.java).apply {
+            action = ClashVpnService.ACTION_STOP
+        })
+        invoke.resolve()
+    }
+
     @Command
     fun runtimeInfo(invoke: Invoke) {
         var coreLoaded = false
         var bridgeAbi = -1
         var coreStatus = "Mihomo core has not been loaded."
         try {
-            Clash.load(activity.applicationInfo.nativeLibraryDir)
+            if (!Clash.isLoaded()) Clash.load(activity.applicationInfo.nativeLibraryDir)
             Clash.assertReady()
             bridgeAbi = Clash.bridgeABI()
             check(bridgeAbi == Clash.EXPECTED_BRIDGE_ABI) {
                 "Mihomo bridge ABI mismatch: expected ${Clash.EXPECTED_BRIDGE_ABI}, got $bridgeAbi"
             }
             coreLoaded = true
-            coreStatus = "Mihomo native core loaded (bridge ABI $bridgeAbi). Android VpnService and TUN handoff are not connected yet."
+            coreStatus = "Mihomo native core loaded (bridge ABI $bridgeAbi)."
         } catch (error: Throwable) {
             coreStatus = "Mihomo core load failed: ${error.message ?: error.javaClass.simpleName}"
         }
@@ -35,8 +97,13 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
         result.put("architecture", Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
         result.put("mihomoEmbedded", coreLoaded)
         result.put("mihomoBridgeAbi", bridgeAbi)
-        result.put("vpnTunnelReady", false)
+        result.put("vpnTunnelReady", ClashVpnService.isRunning)
         result.put("statusMessage", coreStatus)
         invoke.resolve(result)
     }
+}
+
+private fun JSObject.putValue(key: String, value: Boolean): JSObject {
+    put(key, value)
+    return this
 }
