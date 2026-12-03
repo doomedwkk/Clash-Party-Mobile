@@ -28,9 +28,7 @@ Use a consistent identifier family derived from this repository's existing app I
 
 - Containing app: `org.doomedwkk.clashpartymobile`
 - Packet Tunnel extension: `org.doomedwkk.clashpartymobile.packet-tunnel`
-- App Group: `group.org.doomdkk.clashpartymobile`
-
-The App Group string above is a proposed identifier and must be corrected/confirmed before configuring signing; do not create provisioning profiles with a typo. Preferred final App Group should be `group.org.doomedwkk.clashpartymobile`.
+- App Group: `group.org.doomedwkk.clashpartymobile` (proposed; confirm availability before configuring signing).
 
 ## Required implementation
 
