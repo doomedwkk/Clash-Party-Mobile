@@ -7,6 +7,7 @@ plugins { id("com.android.library"); id("org.jetbrains.kotlin.android") }
 val mihomoVersion = "0.3.14"
 val mihomoAar = layout.buildDirectory.file("libs/libmihomo-android-v${mihomoVersion}.aar")
 val mihomoSha256 = "7c3a68a4ef9afcb5018e167dc70fba7485652d0a0e29ba006703cf00fed9e230"
+val projectClashCompileAar = layout.buildDirectory.file("libs/clash-core.aar")
 
 val downloadMihomoAar = tasks.register("downloadMihomoAar") {
     outputs.file(mihomoAar)
@@ -43,4 +44,7 @@ dependencies {
     implementation("androidx.activity:activity:1.9.3")
     implementation(project(":tauri-android"))
     implementation(files(mihomoAar).builtBy(downloadMihomoAar))
+    // Compile-only: the current APK still packages the legacy core. The ProjectClash
+    // adapter is an isolated migration spike and must not add a second gomobile runtime.
+    compileOnly(files(projectClashCompileAar))
 }
