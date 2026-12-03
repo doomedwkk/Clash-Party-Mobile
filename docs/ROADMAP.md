@@ -5,7 +5,9 @@ Current phase: **M0 — repository bootstrap and technical validation**.
 ## M0 — Validate foundations
 - [ ] Record the selected desktop source tag/commit, renderer framework, license, and Electron-only dependencies.
 - [x] Select and pin the Android Mihomo JNI bridge (libmihomo-android v0.3.14); verify its TUN handoff and controller/event API contract.
-- [x] Build and inspect a pinned ProjectClash gomobile AAR for Android arm64; Android VpnService adapter integration remains pending.
+- [x] Build and inspect a pinned ProjectClash gomobile AAR for Android arm64.
+- [x] Record the generated Android binding contract and platform-adapter responsibilities.
+- [ ] Implement and compile the Android PlatformInterface adapter; migrate VpnService and controller lifecycle.
 - [x] Identify an iOS-compatible core/framework and verify published architectures, toolchain requirements, API packaging, and license; app integration remains pending.
 - [ ] Confirm iOS Packet Tunnel entitlement, provisioning, signing, and physical-device install path.
 - [ ] Define the shared profile model and secure storage strategy.

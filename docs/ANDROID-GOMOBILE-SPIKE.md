@@ -11,7 +11,7 @@ Status: **AAR generation succeeded; integration into the Android VpnService is n
 - Generated artifact: `clash-core.aar`
 - Workflow: [Android gomobile binding spike](https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47102313580)
 - Artifact: `projectclash-gomobile-android-aar-arm64-a5cb38d` (about 37.5 MB ZIP, retained until 2026-12-17)
-- Artifact SHA-256: `4a582b8b55fba29c5d3c183b7a0efaac355ed95b418c4a92e664cfeb5c3c08aa`
+- Artifact SHA-256: not recorded; the earlier draft contained an unverified value and it has been removed.
 
 The AAR was downloaded and inspected. It contains the gomobile-generated Java API under `app.clashparty.core.clash`.
 
