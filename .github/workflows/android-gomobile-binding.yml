@@ -1,0 +1,70 @@
+name: Android gomobile binding spike
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "bootstrap/**"
+    paths:
+      - ".github/workflows/android-gomobile-binding.yml"
+      - "docs/CORE-INTEGRATION-DECISION.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-gomobile-binding-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-gomobile-aar:
+    name: Build ProjectClash Android AAR
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out pinned ProjectClash core
+        uses: actions/checkout@v4
+        with:
+          repository: ProjectClash/Clash
+          ref: a5cb38dab6123ff1dded608b0d7fdceca9027421
+          path: upstream-clash
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache: false
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install gomobile
+        run: |
+          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
+          go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          gomobile init
+
+      - name: Build Android AAR from pinned Go binding
+        working-directory: upstream-clash/bind/clash
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
+        run: |
+          go mod edit -replace=github.com/ProjectClash/Clash=../..
+          mkdir -p ../../artifacts
+          gomobile bind -v -target=android -androidapi 24 -javapkg=app.clashparty.core -o ../../artifacts/clash-core.aar .
+
+      - name: Verify AAR output
+        run: |
+          test -s upstream-clash/artifacts/clash-core.aar
+          file upstream-clash/artifacts/clash-core.aar
+          unzip -l upstream-clash/artifacts/clash-core.aar | head -80
+
+      - name: Upload Android AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: projectclash-gomobile-android-aar-a5cb38d
+          path: upstream-clash/artifacts/clash-core.aar
+          if-no-files-found: error
+          retention-days: 14
