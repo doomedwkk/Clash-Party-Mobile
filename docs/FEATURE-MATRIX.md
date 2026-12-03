@@ -11,7 +11,7 @@ Status: **Partial** means a limited subset exists; **Planned** means a target on
 | Proxy groups / selection | Planned | Planned | Mihomo controller API |
 | Delay testing | Planned | Planned | Timeout behavior |
 | Rule / Global / Direct modes | Planned | Planned | Core-supported modes |
-| YAML configuration | Partial | Partial | Local text editing/import/export only; Mihomo semantic validation and secret protection not implemented |
+| YAML configuration | Partial | Partial | Local text editing/import/export and YAML syntax/root-node validation; Mihomo semantic validation and secret protection not implemented |
 | DNS settings | Planned | Planned | Supported core options only |
 | Traffic statistics | Planned | Planned | Core counters |
 | Connection/log view | Planned | Planned | Sensitive-data redaction |
