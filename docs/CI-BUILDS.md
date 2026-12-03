@@ -1,5 +1,20 @@
 # Mobile build pipelines
 
+## Verified device-architecture preview artifacts (2026-12-03)
+
+The following artifacts were downloaded from GitHub Actions and inspected locally:
+
+| Artifact | Workflow | Result | Details |
+|---|---|---|---|
+| [Android ARM64 debug APK](https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47032030827) | Run 47032030827 | Success | APK 125,411,468 bytes; only `lib/arm64-v8a/libclash_party_mobile_lib.so`; SHA-256 `7d37b911971765a3584af62055a078e4b699bbede013f3f2dcfde82ec4d9c341` |
+| [iOS device-architecture unsigned IPA](https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47032130874) | Run 47032130874 | Success | IPA 16,392,090 bytes; arm64 app; minimum iOS 15.0; no code signature, provisioning profile, or Packet Tunnel extension; SHA-256 `d78480a56042b366b8148f14ce40923568f4b66827484d189c3a9356e56727b7` |
+
+Artifact IDs: Android `15684233358`; iOS `15684491717`. Both GitHub artifacts expire 2026-12-17 UTC.
+
+The Android APK is a debug build signed with the CI debug key and targets ARM64 only. Its installed/uncompressed size is about 125 MB; the ZIP artifact is about 34.5 MB. This is not a release-optimized package.
+
+The iOS IPA's `Info.plist` reports bundle ID `org.doomedwkk.clashpartymobile`, version `0.1.0`, and `MinimumOSVersion=15.0`, so the deployment target includes iOS 16.6. The IPA is unsigned and has no VPN extension; successful compilation does not prove installation on a device or VPN functionality.
+
 ## Latest successful baseline (2026-12-03)
 
 - Android debug APK: [workflow run #47000640327](https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47000640327) — succeeded; artifact `clash-party-mobile-android-debug`.
