@@ -35,8 +35,10 @@ jobs:
           go-version: "1.26.11"
           cache: false
 
-      - name: Set up Android SDK and NDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
 
       - name: Install Android platform and NDK
         run: |
