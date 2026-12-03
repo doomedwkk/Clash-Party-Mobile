@@ -20,6 +20,7 @@ An independent mobile-port project exploring a feature-rich Android and iOS clie
 - docs/ARCHITECTURE.md — proposed system boundaries and platform integration.
 - docs/FEATURE-MATRIX.md — desktop-to-mobile feature scope.
 - docs/TECHNICAL-VALIDATION.md — upstream/core/license/signing validation checklist.
+- docs/CI-BUILDS.md — Android APK and iOS simulator pipeline scope, IPA signing requirements.
 
 ## Development principles
 1. Treat upstream projects as references/dependencies; do not copy code blindly.
