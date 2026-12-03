@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { validateYamlSyntax } from './lib/yaml'
 
 type Page = 'overview' | 'proxies' | 'profiles' | 'connections' | 'logs' | 'settings'
 
@@ -175,7 +176,10 @@ function ProfileManager() {
       }
       setProfiles(current => [profile, ...current])
       setSelected(profile.id)
-      setMessage(`已导入 ${file.name}。当前版本只负责本地保存，尚未进行 Mihomo YAML 校验。`)
+      const validation = validateYamlSyntax(content)
+      setMessage(validation.valid
+        ? `已导入 ${file.name}。${validation.message}`
+        : `已导入 ${file.name}，但 YAML 检查未通过：${validation.message}`)
     } catch {
       setMessage('读取文件失败，请重试')
     }
@@ -201,6 +205,14 @@ function ProfileManager() {
       profile.id === selected ? { ...profile, content, updatedAt: new Date().toLocaleString() } : profile
     ))
   }
+  function checkActiveYaml() {
+    if (!active) return
+    const validation = validateYamlSyntax(active.content)
+    setMessage(validation.valid
+      ? validation.message
+      : `YAML 检查未通过：${validation.message}`)
+  }
+
   function exportActive() {
     if (!active) return
     const blob = new Blob([active.content], { type: 'text/yaml;charset=utf-8' })
@@ -244,6 +256,7 @@ function ProfileManager() {
           <div className="panel-heading"><div><h2>{active.name}</h2><p>最后修改：{active.updatedAt}</p></div></div>
           <textarea aria-label="配置文件内容" value={active.content} onChange={event => updateContent(event.target.value)} spellCheck={false} style={{width:'100%',minHeight:280,resize:'vertical',fontFamily:'ui-monospace,monospace',fontSize:13,lineHeight:1.5,padding:14,borderRadius:12,border:'1px solid var(--border, #303642)',background:'var(--surface, #171b23)',color:'inherit'}} />
           <div className="quick-grid">
+            <button className="quick-action" onClick={checkActiveYaml}>检查 YAML 语法</button>
             <button className="primary-button" onClick={exportActive}>导出 YAML</button>
             <button className="quick-action" onClick={() => { setProfiles(current => current.filter(profile => profile.id !== selected)); setSelected(''); setMessage('已删除本地配置') }}>删除配置</button>
           </div>
