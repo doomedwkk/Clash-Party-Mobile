@@ -6,7 +6,7 @@ Current phase: **M0 — repository bootstrap and technical validation**.
 - [ ] Record the selected desktop source tag/commit, renderer framework, license, and Electron-only dependencies.
 - [x] Select and pin the Android Mihomo JNI bridge (libmihomo-android v0.3.14); verify its TUN handoff and controller/event API contract.
 - [ ] Verify the pinned AAR signature/checksum in CI and align Android Gradle/Kotlin versions.
-- [ ] Identify an iOS-compatible core/framework; verify architectures, toolchain, API, and license.
+- [x] Identify an iOS-compatible core/framework and verify published architectures, toolchain requirements, API packaging, and license; app integration remains pending.
 - [ ] Confirm iOS Packet Tunnel entitlement, provisioning, signing, and physical-device install path.
 - [ ] Define the shared profile model and secure storage strategy.
 

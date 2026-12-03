@@ -88,3 +88,20 @@ The audit and required patch/test gates are recorded in [ANDROID-BINDING-API.md]
 ## Android binding decision update (2026-12-03)
 
 The Android implementation no longer targets the Apple-oriented ProjectClash gomobile binding described in the historical spike above. The selected Android bridge is the independently maintained [libmihomo-android v0.3.14](ANDROID-MIHOMO-JNI-INTEGRATION.md), which exposes a dedicated JNI facade, Android TUN handoff, socket protection callback, and action/event API. CI verification is defined in [android-mihomo-bridge-check.yml](../.github/workflows/android-mihomo-bridge-check.yml). The old ProjectClash AAR remains an inspected build artifact only; it must not be passed an Apple runtime profile on Android.
+
+
+## iOS framework candidate update (2026-12-03)
+
+The earlier candidate pins in this document are historical and superseded for the next iOS spike by the current public Apple-client lock:
+
+| Component | Current reference |
+|---|---|
+| Kernel | [ProjectClash/Clash](https://github.com/ProjectClash/Clash), revision `c00c820731bd5b39a1db77e064e0398fd0ff15fe` |
+| Apple adapter | [ProjectClash/Clash-Adapter](https://github.com/ProjectClash/Clash-Adapter), revision `9ba5c2724b68c753d57496c1036f4dfb1587e482` |
+| Release SDK | [v1.19.34-clash.3](https://github.com/ProjectClash/Clash/releases/tag/v1.19.34-clash.3) |
+| SDK archive SHA-256 | `0d0b5425da5fc2a079c79f0ceef83e40a52062d12acee444b9f7a2c009df00e7` |
+| gomobile / gobind | `v0.1.13` |
+
+The published `Clash.xcframework` is static and contains the iOS device and simulator slices. The upstream documentation says to link it with `-lresolv` and use Do Not Embed when linking the static framework directly. The upstream Client uses a separate shared framework wrapper so the app and Packet Tunnel extension do not each package a separate copy of the core.
+
+The exact next implementation sequence is recorded in [IOS-PACKET-TUNNEL-PLAN.md](IOS-PACKET-TUNNEL-PLAN.md). The core framework is now identified; the dedicated extension target, packet-flow bridge, App Group, IPC, signing, and real-device tests remain open.

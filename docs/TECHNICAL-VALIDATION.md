@@ -65,3 +65,18 @@ Candidate references:
 - Apple client reference: https://github.com/ProjectClash/Clash-Client
 
 **Important:** these are candidate upstream dependencies, not integrated or tested in this repository. The Android Makefile target only produces a core binary; it does not implement Android VpnService or prove TUN packet handoff. The Apple SDK build guide only proves framework generation; it does not prove our app's extension lifecycle, signing, or runtime. Pin exact source commits before adding dependencies.
+
+
+## iOS SDK candidate verified (2026-12-03)
+
+A current Apple-platform core candidate has now been verified from the public ProjectClash release metadata and source documentation:
+
+- Release: [ProjectClash/Clash v1.19.34-clash.3](https://github.com/ProjectClash/Clash/releases/tag/v1.19.34-clash.3).
+- Artifact: `Clash.xcframework.zip`, 189,376,611 bytes.
+- Published SHA-256: `0d0b5425da5fc2a079c79f0ceef83e40a52062d12acee444b9f7a2c009df00e7`.
+- The SDK is a static XCFramework with iOS device arm64 and iOS Simulator arm64/x86_64 slices, plus macOS and tvOS slices.
+- The matching Apple client lock file pins kernel revision `c00c820731bd5b39a1db77e064e0398fd0ff15fe` and adapter revision `9ba5c2724b68c753d57496c1036f4dfb1587e482`; gomobile/gobind are pinned to `v0.1.13`.
+- The upstream source build guide requires macOS with full Xcode, Go 1.26.11 toolchain selection, and the pinned gomobile tools. The prebuilt release asset may avoid rebuilding Go, but linking and running it in this Tauri app still needs a separate build spike.
+- Kernel, adapter, and client are GPL-3.0. Preserve notices and review corresponding-source obligations before distributing a binary.
+
+This verifies that an iOS-compatible mihomo-derived framework exists. It does **not** mean this repository has integrated the framework, built a Packet Tunnel extension, obtained the required entitlement, or tested traffic on an iPhone. The current Tauri iOS IPA remains a UI preview.
