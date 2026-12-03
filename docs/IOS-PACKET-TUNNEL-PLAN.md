@@ -60,3 +60,32 @@ The upstream source build guide currently requires a full Xcode installation and
 - [ ] Signed build contains the required authorized entitlements.
 - [ ] Real iPhone 12 / iOS 16.6 test confirms traffic routing and lifecycle behavior.
 
+
+
+## Upstream project structure verified (2026-12-03)
+
+The matching [ProjectClash/Clash-Client XcodeGen project specification](https://github.com/ProjectClash/Clash-Client/blob/main/apple/ClashClient/project.yml) confirms the intended packaging pattern:
+
+- Containing iOS app target: application target with the shared core framework and Packet Tunnel extension embedded.
+- Core wrapper target: a dynamic `Clash.framework` that force-loads the pinned static `Clash.xcframework` slice and links `-lresolv`.
+- Packet Tunnel target: `app-extension`, extension point `com.apple.networkextension.packet-tunnel`, principal class `PacketTunnelProvider`.
+- Both app and extension carry the same App Group and `com.apple.developer.networking.networkextension = packet-tunnel-provider` entitlement.
+- The upstream app and extension both compile the adapter source directory from [ProjectClash/Clash-Adapter](https://github.com/ProjectClash/Clash-Adapter), including the packet-flow bridge and provider lifecycle helpers. These helper types are internal to the Swift module, so simply adding the Swift Package as a dependency may not expose them to our own provider; add the source files to the relevant XcodeGen targets or implement a public wrapper.
+- The upstream client sets iOS deployment target 15.0 and uses XcodeGen.
+
+The current upstream client build guide lists macOS with Xcode 27.0+, XcodeGen, Go 1.26.x, Python 3/PyYAML, and pinned gomobile/gobind v0.1.13. Our current Tauri iOS CI build proves only that the generated Tauri app compiles; it does not yet generate this additional XcodeGen extension/framework target.
+
+## Tauri integration route
+
+The next engineering spike should add a reproducible post-`tauri ios init` generation step rather than hand-editing a transient Xcode project:
+
+1. Fetch the pinned SDK and verify its archive checksum.
+2. Generate a small XcodeGen spec for the shared core framework and Packet Tunnel extension, or patch the generated Tauri Xcode project deterministically.
+3. Add the shared core framework to both app and extension, and embed only one shared dynamic wrapper.
+4. Add the Packet Tunnel extension to the containing app's Embed App Extensions phase.
+5. Add matching app-group and Network Extension entitlement files and Info.plist extension-point metadata.
+6. Add the Swift adapter source files to the extension target.
+7. Add a Tauri plugin command bridge that uses `NETunnelProviderManager` and `NETunnelProviderSession` to install/update the VPN configuration, start/stop, query status and send provider messages.
+8. Keep profile and runtime state in the shared App Group container; do not rely on the app process's private sandbox for extension data.
+
+The first extension prototype should only validate install/configure/start/stop and a minimal test route. Full UI/controller parity comes after a signed-device packet-flow test.
