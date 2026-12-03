@@ -1,0 +1,71 @@
+name: Android Mihomo JNI bridge verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["bootstrap/**"]
+    paths:
+      - "docs/ANDROID-MIHOMO-JNI-INTEGRATION.md"
+      - ".github/workflows/android-mihomo-bridge-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-mihomo-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-pinned-aar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download pinned v0.3.14 release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/oviron/libmihomo-android/releases/download/v0.3.14"
+          mkdir -p .build/mihomo
+          cd .build/mihomo
+          curl --fail --location --retry 3 "$base/libmihomo-android-v0.3.14.aar" -o libmihomo-android-v0.3.14.aar
+          curl --fail --location --retry 3 "$base/libmihomo-android-v0.3.14.aar.sha256" -o libmihomo-android-v0.3.14.aar.sha256
+          curl --fail --location --retry 3 "$base/libmihomo-android-v0.3.14.aar.asc" -o libmihomo-android-v0.3.14.aar.asc
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/oviron/libmihomo-android/main/oviron-signing.pub.asc" -o oviron-signing.pub.asc
+
+      - name: Verify checksum and maintainer signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .build/mihomo
+          sha256sum -c libmihomo-android-v0.3.14.aar.sha256
+          gpg --batch --import oviron-signing.pub.asc
+          fingerprint="$(gpg --batch --with-colons --fingerprint | awk -F: '$1 == "fpr" { print $10; exit }')"
+          test "$fingerprint" = "1139C91B6525883E6783DCF04A94DA488A4C5033"
+          gpg --batch --verify libmihomo-android-v0.3.14.aar.asc libmihomo-android-v0.3.14.aar
+
+      - name: Verify AAR ABI libraries and Kotlin facade
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .build/mihomo
+          aar="libmihomo-android-v0.3.14.aar"
+          unzip -l "$aar" | tee aar-files.txt
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 "$aar" | grep -Fx "jni/$abi/libclash.so"
+            unzip -Z1 "$aar" | grep -Fx "jni/$abi/libmihomo-jni.so"
+          done
+          unzip -p "$aar" classes.jar > classes.jar
+          jar tf classes.jar | grep -F "io/github/oviron/libmihomo/Clash.class"
+          jar tf classes.jar | grep -F "io/github/oviron/libmihomo/TunInterface.class"
+          sha256sum "$aar"
+          unzip -p "$aar" META-INF/com/android/build/gradle/aar-metadata.properties || true
+
+      - name: Upload verified AAR for downstream integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmihomo-android-v0.3.14-verified
+          path: .build/mihomo/libmihomo-android-v0.3.14.aar
+          if-no-files-found: error
+          retention-days: 14

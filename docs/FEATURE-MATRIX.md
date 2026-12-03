@@ -15,7 +15,7 @@ Status: **Partial** means a limited subset exists; **Planned** means a target on
 | DNS settings | Planned | Planned | Supported core options only |
 | Traffic statistics | Planned | Planned | Core counters |
 | Connection/log view | Planned | Planned | Sensitive-data redaction |
-| VPN tunnel | Investigating | Investigating | Android ARM64 core and gomobile AAR build in CI; Android binding still needs an explicit Android runtime profile and VpnService integration. iOS Packet Tunnel remains unimplemented. |
+| VPN tunnel | Investigating | Investigating | Android now targets the dedicated libmihomo-android JNI bridge and VpnService integration; AAR integrity verification is being added before native integration. iOS Packet Tunnel remains unimplemented. |
 | TUN / advanced routing | Investigating | Investigating | Android TUN API contract documented; real descriptor ownership, socket protection, routing and device validation remain outstanding. |
 | WebDAV backup | Investigating | Investigating | Threat model and secure storage |
 | Smart Core | Investigating | Investigating | Desktop implementation may not transfer |

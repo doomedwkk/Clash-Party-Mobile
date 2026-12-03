@@ -83,3 +83,8 @@ A source-level audit of the pinned kernel revision confirms a real binding-layer
 - `PlatformInterface.UnderNetworkExtension()` models Apple's Network Extension environment, not Android's `VpnService`.
 
 The audit and required patch/test gates are recorded in [ANDROID-BINDING-API.md](ANDROID-BINDING-API.md). The next kernel step is an explicit Android profile in a pinned fork (with tests for Android-vs-Apple policy behavior), then rebuilding the AAR from that fork. Only after that should the Kotlin `VpnService` adapter be wired to `BoxService`.
+
+
+## Android binding decision update (2026-12-03)
+
+The Android implementation no longer targets the Apple-oriented ProjectClash gomobile binding described in the historical spike above. The selected Android bridge is the independently maintained [libmihomo-android v0.3.14](ANDROID-MIHOMO-JNI-INTEGRATION.md), which exposes a dedicated JNI facade, Android TUN handoff, socket protection callback, and action/event API. CI verification is defined in [android-mihomo-bridge-check.yml](../.github/workflows/android-mihomo-bridge-check.yml). The old ProjectClash AAR remains an inspected build artifact only; it must not be passed an Apple runtime profile on Android.
