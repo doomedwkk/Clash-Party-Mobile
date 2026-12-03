@@ -148,10 +148,10 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
     <div className="content-stack">
       <section className="hero-card">
         <div className="hero-topline">
-          <span className="pill"><span className="state-dot" /> 尚未启动</span>
+          <span className="pill"><span className="state-dot" /> {vpnRunning ? "已提交启动请求" : "尚未启动"}</span>
           <span className="muted-text">Mihomo Core</span>
         </div>
-        <div className="hero-title">{vpnRunning ? '代理服务启动中' : '代理服务未运行'}</div>
+        <div className="hero-title">{vpnRunning ? '代理服务启动请求已提交' : '代理服务未运行'}</div>
         <p>{vpnMessage}。Android 端将请求系统 VPN 授权，并使用当前配置启动 Mihomo。</p>
         {runtimeInfo?.platform === 'android'
           ? <button className="primary-button" onClick={() => void toggleVpn()} disabled={vpnBusy}>{vpnBusy ? '请稍候…' : vpnRunning ? '停止代理服务' : '启动代理服务'}</button>
@@ -196,7 +196,7 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
 
       <section className="notice">
         <strong>开发状态</strong>
-        <p>原生诊断桥接已建立；Mihomo 运行时配置、Android VpnService 和 iOS Packet Tunnel 尚未接入，因此目前仍不会创建 VPN 隧道或转发设备流量。</p>
+        <p>Android 已接入 Mihomo 与 VpnService 启动流程，但当前 CI 尚未通过 Kotlin 编译，且未进行真机流量验证；iOS Packet Tunnel Extension 仍未接入。</p>
       </section>
     </div>
   )
