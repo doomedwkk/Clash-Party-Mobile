@@ -52,12 +52,14 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           gomobile init
 
-      - name: Build Android AAR from pinned Go binding
+      - name: Build arm64 Android AAR from pinned Go binding
         working-directory: upstream-clash/bind/clash
         run: |
           go mod edit -replace=github.com/ProjectClash/Clash=../..
           mkdir -p ../../artifacts
-          gomobile bind -v -target=android -androidapi 24 -javapkg=app.clashparty.core -o ../../artifacts/clash-core.aar .
+          # Restrict gomobile to the primary 64-bit Android ABI. The default
+          # android target also attempts 32-bit ABIs, which can fail independently.
+          gomobile bind -v -target=android/arm64 -androidapi 24 -javapkg=app.clashparty.core -o ../../artifacts/clash-core.aar .
 
       - name: Verify AAR output
         run: |
@@ -68,7 +70,7 @@ jobs:
       - name: Upload Android AAR
         uses: actions/upload-artifact@v4
         with:
-          name: projectclash-gomobile-android-aar-a5cb38d
+          name: projectclash-gomobile-android-aar-arm64-a5cb38d
           path: upstream-clash/artifacts/clash-core.aar
           if-no-files-found: error
           retention-days: 14
