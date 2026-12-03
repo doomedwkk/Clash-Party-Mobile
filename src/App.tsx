@@ -361,12 +361,23 @@ function ProfileManager() {
       profile.id === selected ? { ...profile, content, updatedAt: new Date().toLocaleString() } : profile
     ))
   }
-  function checkActiveYaml() {
+  async function checkActiveYaml() {
     if (!active) return
-    const validation = validateYamlSyntax(active.content)
-    setMessage(validation.valid
-      ? validation.message
-      : `YAML 检查未通过：${validation.message}`)
+    const syntax = validateYamlSyntax(active.content)
+    if (!syntax.valid) {
+      setMessage(`YAML 语法检查未通过：${syntax.message}`)
+      return
+    }
+    setMessage('基础 YAML 检查通过，正在请求 Mihomo 进行配置校验…')
+    try {
+      const result = await invoke<{ valid: boolean; message: string }>(
+        'plugin:clash-core|validateConfig',
+        { config: active.content }
+      )
+      setMessage(result.valid ? result.message : `Mihomo 配置校验失败：${result.message}`)
+    } catch {
+      setMessage(`基础 YAML 检查通过（${syntax.message}）；当前平台未提供 Mihomo 原生语义校验`)
+    }
   }
 
   function exportActive() {
@@ -418,7 +429,7 @@ function ProfileManager() {
           </div>
         </section>
       )}
-      <section className="notice"><strong>当前能力边界</strong><p>{message}。尚未连接 Mihomo 内核，因此配置不能启动代理、更新订阅或执行真实 YAML 语义校验。</p></section>
+      <section className="notice"><strong>校验说明</strong><p>{message}。Android 端会调用内置 Mihomo 对配置文件进行语义校验；浏览器预览和当前未接入原生内核的平台仅执行基础 YAML 检查。</p></section>
     </div>
   )
 }

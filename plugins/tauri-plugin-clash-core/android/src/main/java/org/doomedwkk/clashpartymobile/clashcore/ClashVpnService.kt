@@ -63,8 +63,17 @@ class ClashVpnService : VpnService() {
         try {
             if (!Clash.isLoaded()) Clash.load(applicationInfo.nativeLibraryDir)
             Clash.assertReady()
-            val init = JSONObject().put("homeDir", filesDir.absolutePath).toString()
-            val setup = JSONObject().put("profile", profilePath).toString()
+            // libmihomo reads the active profile from <home-dir>/config.yaml.
+            // quickSetup does not accept a profile path in SetupParams.
+            val homeDir = File(filesDir, "mihomo")
+            check(homeDir.exists() || homeDir.mkdirs()) { "Unable to create Mihomo home directory" }
+            val configFile = File(homeDir, "config.yaml")
+            File(profilePath).copyTo(configFile, overwrite = true)
+            val init = JSONObject()
+                .put("home-dir", homeDir.absolutePath)
+                .put("version", Build.VERSION.SDK_INT)
+                .toString()
+            val setup = JSONObject().put("selected-map", JSONObject()).toString()
             Clash.quickSetup(init, setup) { error ->
                 if (!error.isNullOrEmpty()) {
                     stopWithError()

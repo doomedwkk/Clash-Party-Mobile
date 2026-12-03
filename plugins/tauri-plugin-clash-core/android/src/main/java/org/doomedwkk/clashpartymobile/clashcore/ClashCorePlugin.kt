@@ -28,6 +28,11 @@ internal class StartVpnArgs {
     lateinit var config: String
 }
 
+@InvokeArg
+internal class ValidateConfigArgs {
+    lateinit var config: String
+}
+
 @TauriPlugin
 class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
@@ -70,6 +75,38 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(JSObject().putValue("accepted", true))
         } catch (error: Throwable) {
             invoke.reject(error.message ?: "Unable to start VPN service")
+        }
+    }
+
+    @Command
+    fun validateConfig(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(ValidateConfigArgs::class.java)
+            require(args.config.isNotBlank()) { "A YAML profile is required" }
+            if (!Clash.isLoaded()) Clash.load(activity.applicationInfo.nativeLibraryDir)
+            Clash.assertReady()
+            val profile = File(activity.cacheDir, "clash-party-validate-${UUID.randomUUID()}.yaml")
+            profile.writeText(args.config, Charsets.UTF_8)
+            val action = JSONObject()
+                .put("id", UUID.randomUUID().toString())
+                .put("method", "validateConfig")
+                .put("data", profile.absolutePath)
+                .toString()
+            Clash.invokeAction(action) { raw ->
+                runCatching { profile.delete() }
+                try {
+                    val envelope = JSONObject(raw ?: throw IllegalStateException("Mihomo returned no validation result"))
+                    val valid = envelope.optInt("code", -1) == 0 && envelope.optString("data").isEmpty()
+                    val response = JSObject()
+                    response.put("valid", valid)
+                    response.put("message", if (valid) "Mihomo 配置校验通过" else envelope.optString("data", "配置校验失败"))
+                    invoke.resolve(response)
+                } catch (error: Throwable) {
+                    invoke.reject(error.message ?: "Unable to parse validation result")
+                }
+            }
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Mihomo config validation failed")
         }
     }
 
