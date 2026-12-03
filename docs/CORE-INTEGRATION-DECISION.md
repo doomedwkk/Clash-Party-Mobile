@@ -39,6 +39,8 @@ Apple requires the Network Extension entitlement for `NEPacketTunnelProvider`. S
 
 The ProjectClash kernel source includes an Android ARM64 build target, but that output is only a core binary. It is not an Android VPN app and does not create the OS-managed TUN interface by itself.
 
+An initial pinned-core build workflow is now defined at [core-android-build.yml](../.github/workflows/core-android-build.yml). It builds the upstream `android-arm64` target and uploads the core binary as a separate CI artifact. A successful core build still does not implement `VpnService` or establish TUN packet handoff.
+
 ### Android spike acceptance criteria
 
 1. Pin and build the selected kernel source for Android arm64; verify its exported control API and runtime dependencies.
