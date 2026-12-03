@@ -10,7 +10,7 @@ tauri = { version = "2" }
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 [build-dependencies]
-tauri-plugin = { version = "2" }
+tauri-plugin = { version = "2", features = ["build"] }
 [package.metadata.platforms.support]
 android = { level = "partial", notes = "Diagnostics only; VPN service and Mihomo lifecycle are not implemented." }
 ios = { level = "partial", notes = "Diagnostics only; Packet Tunnel extension is not implemented." }
