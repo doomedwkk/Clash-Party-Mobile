@@ -133,6 +133,22 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun getLogs(invoke: Invoke) {
+        try {
+            val logFile = File(activity.filesDir, "mihomo/logs/clash.log")
+            val response = JSObject()
+            response.put("available", logFile.isFile)
+            response.put("content", if (logFile.isFile) {
+                logFile.readLines(Charsets.UTF_8).takeLast(600).joinToString("\n")
+            } else "")
+            response.put("path", "mihomo/logs/clash.log")
+            invoke.resolve(response)
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Unable to read Mihomo logs")
+        }
+    }
+
+    @Command
     fun getVpnStatus(invoke: Invoke) {
         val result = JSObject()
         result.put("running", ClashVpnService.isRunning)

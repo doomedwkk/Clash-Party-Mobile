@@ -134,7 +134,7 @@ function App() {
           {page === 'proxies' && <ProxyPreviewPage />}
           {page === 'profiles' && <ProfileManager />}
           {page === 'connections' && <ConnectionsPage />}
-          {page === 'logs' && <EmptyPage title="运行日志" description="内核日志与诊断信息尚未接入。" />}
+          {page === 'logs' && <LogsPage />}
           {page === 'settings' && <EmptyPage title="应用设置" description="DNS、规则、网络和外观设置将在此实现。" />}
         </main>
       </div>
@@ -617,6 +617,51 @@ function ConnectionsPage() {
           </section>
         )
       })}
+    </div>
+  )
+}
+
+function LogsPage() {
+  const [content, setContent] = useState('')
+  const [available, setAvailable] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('日志会在 Android Mihomo 成功初始化后写入')
+
+  async function refresh() {
+    setBusy(true)
+    try {
+      const result = await invoke<{ available: boolean; content: string; path: string }>('plugin:clash-core|getLogs')
+      setAvailable(result.available)
+      setContent(result.content || '')
+      setMessage(result.available ? '已读取 Android 本地 Mihomo 日志（最多显示最近 600 行）' : '日志文件尚未生成；请在 Android 端启动代理服务')
+    } catch (error) {
+      setMessage(`读取日志失败：${String(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    void refresh()
+    const timer = window.setInterval(() => { void refresh() }, 2500)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="content-stack">
+      <section className="panel">
+        <div className="panel-heading">
+          <div><h2>内核运行日志</h2><p>读取 Mihomo 写入应用私有目录的日志文件</p></div>
+          <span className="coming-soon">{available ? '日志文件就绪' : '等待日志'}</span>
+        </div>
+        <button className="primary-button" onClick={() => void refresh()} disabled={busy}>{busy ? '读取中…' : '立即刷新'}</button>
+        <p className="muted-text" style={{marginTop:12}}>{message}</p>
+      </section>
+      <section className="panel">
+        <div className="panel-heading"><div><h2>日志内容</h2><p>自动刷新间隔：2.5 秒</p></div></div>
+        <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',overflowY:'auto',maxHeight:520,minHeight:220,margin:0,padding:14,borderRadius:12,background:'var(--surface, #171b23)',border:'1px solid var(--border, #303642)',fontFamily:'ui-monospace, SFMono-Regular, monospace',fontSize:12,lineHeight:1.55,color:'inherit'}}>{content || '暂无日志内容'}</pre>
+      </section>
+      <section className="notice"><strong>说明</strong><p>当前读取 Android 应用私有目录中的真实日志文件。浏览器预览和 iOS 版本暂不支持此原生日志接口。</p></section>
     </div>
   )
 }

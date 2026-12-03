@@ -79,11 +79,51 @@ class ClashVpnService : VpnService() {
                 if (!error.isNullOrEmpty()) {
                     stopWithError()
                 } else {
-                    establishTunnel()
+                    configurePersistentLogs(homeDir) { establishTunnel() }
                 }
             }
         } catch (_: Throwable) {
             stopWithError()
+        }
+    }
+
+    private fun configurePersistentLogs(homeDir: File, onReady: () -> Unit) {
+        val logDir = File(homeDir, "logs")
+        val logFile = File(logDir, "clash.log")
+        if (!logDir.exists() && !logDir.mkdirs()) {
+            onReady()
+            return
+        }
+
+        fun action(method: String, data: Any, next: (Boolean) -> Unit) {
+            val payload = JSONObject()
+                .put("id", java.util.UUID.randomUUID().toString())
+                .put("method", method)
+                .put("data", data)
+                .toString()
+            Clash.invokeAction(payload) { raw ->
+                val success = runCatching {
+                    JSONObject(raw ?: "").optInt("code", -1) == 0
+                }.getOrDefault(false)
+                next(success)
+            }
+        }
+
+        action("setLogFilePath", logFile.absolutePath) { pathReady ->
+            if (!pathReady) {
+                onReady()
+                return@action
+            }
+            action("setFileLevel", "INFO") { levelReady ->
+                if (!levelReady) {
+                    onReady()
+                    return@action
+                }
+                action("setFileEnabled", true) {
+                    // Logging is diagnostic-only: a log sink failure must not prevent VPN startup.
+                    onReady()
+                }
+            }
         }
     }
 
