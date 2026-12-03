@@ -5,7 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins { id("com.android.library"); id("org.jetbrains.kotlin.android") }
 
 val mihomoVersion = "0.3.14"
-val mihomoAar = layout.buildDirectory.file("libs/libmihomo-android-v$mihomoVersion.aar")
+val mihomoAar = layout.buildDirectory.file("libs/libmihomo-android-v${mihomoVersion}.aar")
 val mihomoSha256 = "7c3a68a4ef9afcb5018e167dc70fba7485652d0a0e29ba006703cf00fed9e230"
 
 val downloadMihomoAar = tasks.register("downloadMihomoAar") {
@@ -19,14 +19,14 @@ val downloadMihomoAar = tasks.register("downloadMihomoAar") {
 
         if (!target.exists() || sha256(target) != mihomoSha256) {
             target.parentFile.mkdirs()
-            val url = URI("https://github.com/oviron/libmihomo-android/releases/download/v$ mihomoVersion/libmihomo-android-v$ mihomoVersion.aar".replace("$ ", "$")).toURL()
+            val url = URI("https://github.com/oviron/libmihomo-android/releases/download/v${mihomoVersion}/libmihomo-android-v${mihomoVersion}.aar").toURL()
             url.openStream().use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
             }
         }
         val actual = sha256(target)
         check(actual == mihomoSha256) {
-            "libmihomo-android v$ mihomoVersion SHA-256 mismatch: expected $mihomoSha256, got $actual".replace("$ ", "$")
+            "libmihomo-android v${mihomoVersion} SHA-256 mismatch: expected $mihomoSha256, got $actual"
         }
     }
 }
