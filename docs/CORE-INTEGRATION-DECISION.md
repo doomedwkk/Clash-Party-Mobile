@@ -72,3 +72,14 @@ The selected ProjectClash kernel, adapter, and client references are GPL-3.0. Be
 - Keep the existing Tauri + React shell for the first vertical slice because both Android and iOS simulator shell builds now pass.
 - Do not claim core integration until the pinned framework/binary builds and the native VPN packet handoff are tested.
 - Implement Android VpnService and iOS Packet Tunnel as separate native milestones; do not force one generic TUN implementation across both operating systems.
+
+### Android runtime-profile source audit
+
+A source-level audit of the pinned kernel revision confirms a real binding-layer incompatibility, even though the Go core itself has Android build-tag implementations:
+
+- The Android build includes native Android networking/interface code and an Android-specific sing-tun server implementation.
+- The gomobile binding's `bind/clash/runtime_profile.go` still recognizes only Apple runtime profiles; unknown non-empty values are rejected and an empty value selects the legacy iOS profile.
+- The profile policy is used by configuration normalization, DNS behavior, process metadata, interface monitoring, memory/resource behavior, and control-socket decisions. Therefore, selecting `iosPacketTunnel` for Android is not an acceptable shortcut.
+- `PlatformInterface.UnderNetworkExtension()` models Apple's Network Extension environment, not Android's `VpnService`.
+
+The audit and required patch/test gates are recorded in [ANDROID-BINDING-API.md](ANDROID-BINDING-API.md). The next kernel step is an explicit Android profile in a pinned fork (with tests for Android-vs-Apple policy behavior), then rebuilding the AAR from that fork. Only after that should the Kotlin `VpnService` adapter be wired to `BoxService`.
