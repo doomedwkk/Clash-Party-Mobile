@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "default"
+description = "Allows runtime diagnostics commands."
+permissions = ["allow-get-runtime-info"]

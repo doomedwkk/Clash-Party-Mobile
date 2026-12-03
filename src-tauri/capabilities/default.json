@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Default application capability for the mobile client shell.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "clash-core:default"]
 }
