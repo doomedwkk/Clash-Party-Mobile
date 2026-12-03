@@ -18,6 +18,7 @@ class ClashVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                lastError = null
                 stopTunnel()
                 stopSelf()
                 return START_NOT_STICKY
@@ -25,8 +26,10 @@ class ClashVpnService : VpnService() {
             ACTION_START -> {
                 startForeground(NOTIFICATION_ID, buildNotification())
                 val profilePath = intent.getStringExtra(EXTRA_PROFILE_PATH)
+                lastError = null
+                isRunning = false
                 if (profilePath.isNullOrBlank()) {
-                    stopWithError()
+                    stopWithError("没有提供配置文件路径")
                     return START_NOT_STICKY
                 }
                 startCore(profilePath)
@@ -77,13 +80,13 @@ class ClashVpnService : VpnService() {
             val setup = JSONObject().put("selected-map", JSONObject()).toString()
             Clash.quickSetup(init, setup) { error ->
                 if (!error.isNullOrEmpty()) {
-                    stopWithError()
+                    stopWithError("Mihomo 初始化失败：$error")
                 } else {
                     configurePersistentLogs(homeDir) { establishTunnel() }
                 }
             }
-        } catch (_: Throwable) {
-            stopWithError()
+        } catch (error: Throwable) {
+            stopWithError("加载 Mihomo 或配置文件失败：${error.message ?: error.javaClass.simpleName}")
         }
     }
 
@@ -157,12 +160,13 @@ class ClashVpnService : VpnService() {
                 mtu = TUN_MTU
             )
             isRunning = true
-        } catch (_: Throwable) {
-            stopWithError()
+        } catch (error: Throwable) {
+            stopWithError("建立 Android VPN 隧道失败：${error.message ?: error.javaClass.simpleName}")
         }
     }
 
-    private fun stopWithError() {
+    private fun stopWithError(reason: String) {
+        lastError = reason
         stopTunnel()
         stopSelf()
     }
@@ -198,6 +202,8 @@ class ClashVpnService : VpnService() {
         private const val TUN_DNS6 = "fdfe:dcba:9876::2"
         private const val TUN_MTU = 1400
         @Volatile var isRunning: Boolean = false
+            private set
+        @Volatile var lastError: String? = null
             private set
     }
 }

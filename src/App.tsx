@@ -167,7 +167,8 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
     let active = true
     const refreshTraffic = async () => {
       try {
-        const status = await invoke<{ running: boolean }>('plugin:clash-core|getVpnStatus')
+        const status = await invoke<{ running: boolean; error?: string }>('plugin:clash-core|getVpnStatus')
+        if (status.error && active) setVpnMessage(status.error)
         if (!status.running) {
           if (active) { setTraffic(null); setTotalTraffic(null) }
           return
