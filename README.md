@@ -2,7 +2,7 @@
 
 An independent mobile-port project exploring a feature-rich Android and iOS client inspired by the desktop [Clash Party](https://github.com/mihomo-party-org/clash-party) experience.
 
-> **Status: early scaffold / technical validation.** The repository now contains a Tauri 2 + React/Vite app shell and a first responsive navigation/dashboard UI. It is not yet connected to Mihomo and does not produce a functional VPN client or installable mobile APK/IPA. Native VPN integration and device validation remain outstanding.
+> **Status: mobile shell builds; VPN integration pending.** The repository contains a Tauri 2 + React/Vite app shell and a responsive navigation/dashboard UI. GitHub Actions has successfully produced an Android debug APK and an iOS Simulator build. The Android artifact is not yet a functional VPN client; the iOS artifact is not a device IPA. Mihomo core integration, native VPN services, iOS signing, and physical-device validation remain outstanding.
 
 ## Goals
 - Bring the desktop app's information architecture and visual language to phone-sized screens.
@@ -20,7 +20,8 @@ An independent mobile-port project exploring a feature-rich Android and iOS clie
 - docs/ARCHITECTURE.md — proposed system boundaries and platform integration.
 - docs/FEATURE-MATRIX.md — desktop-to-mobile feature scope.
 - docs/TECHNICAL-VALIDATION.md — upstream/core/license/signing validation checklist.
-- docs/CI-BUILDS.md — Android APK and iOS simulator pipeline scope, IPA signing requirements.
+- docs/CI-BUILDS.md — successful build artifacts, CI pipeline scope, and IPA signing requirements.
+- docs/CORE-INTEGRATION-DECISION.md — pinned kernel/adapter references and native VPN integration acceptance criteria.
 
 ## Development principles
 1. Treat upstream projects as references/dependencies; do not copy code blindly.
