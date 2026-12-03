@@ -67,17 +67,19 @@ class ClashVpnService : VpnService() {
     private fun startCore(profilePath: String) {
         try {
             MihomoRuntime.ensureReady(applicationInfo.nativeLibraryDir)
-            // libmihomo reads the active profile from <home-dir>/config.yaml.
-            // quickSetup does not accept a profile path in SetupParams.
+            // Follow libmihomo-android v0.3.14's documented quickSetup contract:
+            // initParams uses the camelCase "homeDir" key and setupParams points
+            // to the profile with the "profile" key. The bridge applies this file
+            // directly; copying it to a guessed config.yaml path bypasses profiles.
             val homeDir = File(filesDir, "mihomo")
             check(homeDir.exists() || homeDir.mkdirs()) { "Unable to create Mihomo home directory" }
-            val configFile = File(homeDir, "config.yaml")
-            File(profilePath).copyTo(configFile, overwrite = true)
+            check(File(profilePath).isFile) { "Mihomo profile does not exist: $profilePath" }
             val init = JSONObject()
-                .put("home-dir", homeDir.absolutePath)
-                .put("version", Build.VERSION.SDK_INT)
+                .put("homeDir", homeDir.absolutePath)
                 .toString()
-            val setup = JSONObject().put("selected-map", JSONObject()).toString()
+            val setup = JSONObject()
+                .put("profile", profilePath)
+                .toString()
             Clash.quickSetup(init, setup) { error ->
                 if (!error.isNullOrEmpty()) {
                     stopWithError("Mihomo 初始化失败：$error")

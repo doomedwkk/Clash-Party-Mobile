@@ -22,6 +22,16 @@ The v0.3.14 release documentation and source define:
 
 The AAR release supports arm64-v8a, armeabi-v7a, and x86_64. The upstream project states minSdk 21, Kotlin 2.2+, AGP 8.5.1+, and 16 KB page-aligned native libraries. Its license is GPL-3.0.
 
+### Profile initialization contract correction
+
+The Android service must follow the exact v0.3.14 README example for `quickSetup`:
+
+- `initParams`: JSON with camelCase `homeDir` pointing to the app's Mihomo home directory.
+- `setupParams`: JSON with `profile` pointing to the imported YAML file.
+- Do not substitute guessed keys such as `home-dir`, `version`, or `selected-map`, and do not assume the bridge implicitly reads `config.yaml`.
+
+The first service implementation used those guessed keys and copied the profile to `mihomo/config.yaml`, which did not match the documented facade contract. The service now passes the original profile path using `{"profile":"..." }`. CI compilation verifies Kotlin syntax only; profile loading still requires a device/runtime test with a known-good YAML file.
+
 ## Integration constraints in this app
 
 The current Tauri plugin module pins AGP 8.0.2 and Kotlin 1.8.20. Those versions are below the upstream AAR's documented host requirements. Before adding the AAR as a dependency:
