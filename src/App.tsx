@@ -346,39 +346,103 @@ function ProfileManager() {
 }
 
 function ProxyPreviewPage() {
-  const [profiles, setProfiles] = useState<StoredProfile[]>([])
-  const [selected, setSelected] = useState('')
-  useEffect(() => {
+  const [running, setRunning] = useState(false)
+  const [groups, setGroups] = useState<Record<string, any>>({})
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('启动 Mihomo VPN 后，这里会显示真实代理组和节点')
+  const [delays, setDelays] = useState<Record<string, number>>({})
+
+  async function coreAction(method: string, data = ''): Promise<any> {
+    const response = await invoke<{ raw: string }>('plugin:clash-core|invokeAction', { method, data })
+    if (!response.raw) throw new Error('Mihomo 没有返回结果')
+    const envelope = JSON.parse(response.raw) as { code?: number; data?: any }
+    if (envelope.code !== 0) throw new Error(String(envelope.data ?? 'Mihomo action failed'))
+    return envelope.data
+  }
+
+  async function refresh() {
+    setBusy(true)
     try {
-      const saved = JSON.parse(localStorage.getItem('clash-party-mobile-profiles') || '[]') as StoredProfile[]
-      setProfiles(Array.isArray(saved) ? saved : [])
-      setSelected(current => current || saved[0]?.id || '')
-    } catch { setProfiles([]) }
-  }, [])
-  const active = profiles.find(profile => profile.id === selected)
-  const preview = active ? readProxyConfigPreview(active.content) : null
+      const status = await invoke<{ running: boolean }>('plugin:clash-core|getVpnStatus')
+      setRunning(status.running)
+      if (!status.running) {
+        setGroups({})
+        setMessage('请先在「概览」页面启动代理服务，再加载真实代理组')
+        return
+      }
+      const result = await coreAction('getProxies')
+      setGroups(result?.proxies ?? {})
+      setMessage('已从 Mihomo 内核读取代理组')
+    } catch (error) {
+      setMessage(String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => { void refresh() }, [])
+
+  async function selectProxy(groupName: string, proxyName: string) {
+    try {
+      await coreAction('changeProxy', JSON.stringify({ 'group-name': groupName, 'proxy-name': proxyName }))
+      setMessage(`已切换「${groupName}」到「${proxyName}」`)
+      await refresh()
+    } catch (error) {
+      setMessage(String(error))
+    }
+  }
+
+  async function testProxy(proxyName: string) {
+    setDelays(current => ({ ...current, [proxyName]: -2 }))
+    try {
+      const value = await coreAction('testDelay', JSON.stringify({
+        'proxy-name': proxyName,
+        'test-url': 'https://www.gstatic.com/generate_204',
+        timeout: 5000
+      }))
+      setDelays(current => ({ ...current, [proxyName]: Number(value) }))
+    } catch {
+      setDelays(current => ({ ...current, [proxyName]: -1 }))
+    }
+  }
+
+  const entries = Object.entries(groups)
+  const proxyGroups = entries.filter(([, value]) => Array.isArray(value?.all) && value.all.length > 0)
   return (
     <div className="content-stack">
       <section className="panel">
-        <div className="panel-heading"><div><h2>配置代理预览</h2><p>从本地 YAML 提取代理节点与代理组</p></div><span className="coming-soon">离线预览</span></div>
-        {profiles.length === 0 ? <div className="empty-panel"><div className="empty-symbol">⇄</div><h2>尚无可预览的配置</h2><p>先到「配置」页面导入一个 YAML 文件。</p></div> : <>
-          <label className="stat-label" htmlFor="proxy-preview-profile">选择配置文件</label>
-          <select id="proxy-preview-profile" value={selected} onChange={event => setSelected(event.target.value)} style={{width:'100%',marginTop:8,padding:12,borderRadius:10,background:'var(--surface, #171b23)',color:'inherit',border:'1px solid var(--border, #303642)'}}>
-            {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-          </select>
-        </>}
+        <div className="panel-heading">
+          <div><h2>实时代理组</h2><p>数据来自 Mihomo 内核，不是 YAML 离线预览</p></div>
+          <span className="coming-soon">{running ? '内核运行中' : '未连接'}</span>
+        </div>
+        <button className="primary-button" onClick={() => void refresh()} disabled={busy}>{busy ? '读取中…' : '刷新代理组'}</button>
+        <p className="muted-text" style={{marginTop:12}}>{message}</p>
       </section>
-      {active && preview && (preview.error ? <section className="notice"><strong>无法解析配置</strong><p>{preview.error}</p></section> : <>
-        <section className="stats-grid"><StatCard label="代理节点" value={String(preview.proxies.length)} unit="配置中定义" /><StatCard label="代理组" value={String(preview.groups.length)} unit="配置中定义" /></section>
-        {preview.warnings.length > 0 && <section className="notice"><strong>配置引用提醒</strong>{preview.warnings.map((warning, index) => <p key={index}>{warning}</p>)}</section>}
-        <section className="panel"><div className="panel-heading"><div><h2>代理组</h2><p>组内引用的节点名称</p></div></div>
-          {preview.groups.length === 0 ? <p className="muted-text">此配置没有 proxy-groups。</p> : preview.groups.map(group => <div key={group.name} style={{padding:'12px 0',borderBottom:'1px solid var(--border, #303642)'}}><div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center'}}><strong>{group.name}</strong><span className="coming-soon">{group.type}</span></div><p className="muted-text">{group.proxies.length ? group.proxies.join(' · ') : '未列出成员'}</p></div>)}
+      {running && proxyGroups.length === 0 && <section className="empty-panel"><div className="empty-symbol">⇄</div><h2>没有可显示的代理组</h2><p>请确认当前配置已成功加载，并且包含 proxy-groups。</p></section>}
+      {proxyGroups.map(([groupName, group]) => (
+        <section className="panel" key={groupName}>
+          <div className="panel-heading">
+            <div><h2>{groupName}</h2><p>{group.type ?? '代理组'} · 当前选择：{group.now ?? '未选择'}</p></div>
+            <span className="coming-soon">{group.all.length} 个成员</span>
+          </div>
+          <div className="profile-list">
+            {group.all.map((name: string) => {
+              const selected = group.now === name
+              const delay = delays[name]
+              return (
+                <div key={name} style={{display:'flex',alignItems:'center',gap:8,padding:'10px 0',borderBottom:'1px solid var(--border, #303642)'}}>
+                  <button className={selected ? 'nav-item active' : 'nav-item'} style={{flex:1,minWidth:0}} onClick={() => void selectProxy(groupName, name)}>
+                    <span className="nav-icon">{selected ? '●' : '○'}</span><span>{name}</span>
+                  </button>
+                  <span className="stat-label" style={{whiteSpace:'nowrap',minWidth:48,textAlign:'right'}}>{delay === undefined ? '—' : delay === -2 ? '测试中' : delay < 0 ? '超时' : `${delay} ms`}</span>
+                  <button className="quick-action" style={{padding:'8px 10px'}} onClick={() => void testProxy(name)}>测速</button>
+                </div>
+              )
+            })}
+          </div>
         </section>
-        <section className="panel"><div className="panel-heading"><div><h2>代理节点</h2><p>名称、协议类型和服务器地址</p></div></div>
-          {preview.proxies.length === 0 ? <p className="muted-text">此配置没有 proxies。</p> : preview.proxies.map(proxy => <div key={proxy.name} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid var(--border, #303642)'}}><div style={{minWidth:0}}><strong>{proxy.name}</strong><p className="muted-text">{proxy.server ? proxy.server + (proxy.port ? ':' + proxy.port : '') : '服务器信息未提供'}</p></div><span className="coming-soon">{proxy.type}</span></div>)}
-        </section>
-      </>)}
-      <section className="notice"><strong>功能说明</strong><p>这是本地配置解析预览，不代表节点可用或已连接。延迟测试、节点选择和实时状态需要接入 Mihomo 内核后才能启用。</p></section>
+      ))}
+      <section className="notice"><strong>测速说明</strong><p>当前使用 HTTPS 204 探测地址，测试结果受网络和节点策略影响。代理组切换与测速需要 Android Mihomo 内核已成功加载配置并运行。</p></section>
     </div>
   )
 }
