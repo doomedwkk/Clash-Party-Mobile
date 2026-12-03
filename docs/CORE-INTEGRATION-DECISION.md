@@ -39,6 +39,8 @@ Apple requires the Network Extension entitlement for `NEPacketTunnelProvider`. S
 
 The ProjectClash kernel source includes an Android ARM64 build target, but that output is only a core binary. It is not an Android VPN app and does not create the OS-managed TUN interface by itself.
 
+A useful integration seam exists in the pinned Go binding: `PlatformInterface.OpenTun(options TunOptions) (int32, error)` supplies a file descriptor to the core. The core's `BoxService.Start` asks the platform implementation for this descriptor before attaching its TUN listener. This is a promising fit for returning the descriptor created by Android's `VpnService.Builder.establish()`, but it still requires a native implementation, correct descriptor ownership, outbound-socket protection to avoid VPN loops, and real device tests. Do not assume that merely returning a file descriptor is sufficient.
+
 An initial pinned-core build workflow is now defined at [core-android-build.yml](../.github/workflows/core-android-build.yml). It builds the upstream `android-arm64` target and uploads the core binary as a separate CI artifact. A successful core build still does not implement `VpnService` or establish TUN packet handoff.
 
 ### Android spike acceptance criteria
