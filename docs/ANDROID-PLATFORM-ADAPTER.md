@@ -1,6 +1,6 @@
 # Android ProjectClash platform adapter contract
 
-Status: **API contract inspected; Android platform adapter implementation and runtime migration remain pending**.
+Status: **API contract inspected; an isolated Kotlin adapter draft is now in the repository and is being compile-validated. Runtime migration remains pending**.
 
 This document records the exact responsibilities of the Android adapter against the pinned gomobile AAR generated from ProjectClash/Clash revision `a5cb38dab6123ff1dded608b0d7fdceca9027421`. It is a design/validation record, not a claim that the adapter is already implemented.
 
@@ -62,4 +62,4 @@ The generated `TunOptions` provides IPv4/IPv6 interface addresses, included and 
 
 ## Current implementation boundary
 
-The current Android APK still packages `libmihomo-android v0.3.14`. The ProjectClash AAR is a separate successful binding spike only. No new `PlatformInterface` implementation has yet been connected to the app, and the APK must not be described as migrated to `BoxService`.
+The current Android APK still packages `libmihomo-android v0.3.14`. The ProjectClash AAR is a separate successful binding spike only. An isolated `ProjectClashPlatformAdapter.kt` draft now implements the generated interface and maps the core TUN inputs to Android's `VpnService.Builder`. It is compile-only and not connected to the active service. The APK must not be described as migrated to `BoxService` until CI compilation and physical-device validation pass.

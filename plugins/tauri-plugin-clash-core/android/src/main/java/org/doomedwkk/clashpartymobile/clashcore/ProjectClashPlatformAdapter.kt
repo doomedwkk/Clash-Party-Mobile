@@ -13,7 +13,6 @@ import app.clashparty.core.clash.InterfaceUpdateListener
 import app.clashparty.core.clash.NetworkInterface as ClashNetworkInterface
 import app.clashparty.core.clash.NetworkInterfaceIterator
 import app.clashparty.core.clash.PlatformInterface
-import app.clashparty.core.clash.RoutePrefix
 import app.clashparty.core.clash.RoutePrefixIterator
 import app.clashparty.core.clash.StringIterator
 import app.clashparty.core.clash.TunOptions
@@ -177,7 +176,9 @@ internal class ProjectClashPlatformAdapter(
     override fun getInterfaces(): NetworkInterfaceIterator {
         val activeName = connectivity.activeNetwork
             ?.let { connectivity.getLinkProperties(it)?.interfaceName }
-        val values = Collections.list(JavaNetworkInterface.getNetworkInterfaces())
+        val enumeration = JavaNetworkInterface.getNetworkInterfaces()
+            ?: return CoreNetworkInterfaceIterator(emptyList())
+        val values = Collections.list(enumeration)
             .mapNotNull { networkInterface ->
                 runCatching { toCoreInterface(networkInterface, activeName) }.getOrNull()
             }
