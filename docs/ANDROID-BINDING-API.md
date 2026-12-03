@@ -71,3 +71,63 @@ Add a separately named Android profile (for example, `androidVpnService`) in the
 5. a Kotlin integration test that calls `Clash.setup` with the Android profile before starting `BoxService`.
 
 Until that fork/API work is complete, the current AAR is a verified binding artifact, not a safe Android runtime integration. The next native implementation must be built against the patched revision rather than passing `iosPacketTunnel` as a workaround.
+
+## Latest reproducible AAR build
+
+- Workflow run: [47014263119](https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47014263119)
+- Artifact ID: `15675838872`
+- Artifact: `projectclash-gomobile-android-aar-arm64-a5cb38d`
+- Artifact ZIP SHA-256: `8573b5a7292bc47fcb60a934b7bd05114f9e0fe9b6d57bed52217dbfaf4e8b22`
+- Extracted `clash-core.aar` SHA-256: `9245b2ea6867b4ec6bbfe20590f66a380a181786a611ff81185b294af00ce3c2`
+- Generated API report was included in the same artifact and re-inspected after the successful run.
+
+### Exact setup and platform signatures from the generated Java API
+
+```java
+// SetupOptions
+String getBasePath();
+void setBasePath(String);
+String getWorkingPath();
+void setWorkingPath(String);
+String getTempPath();
+void setTempPath(String);
+String getRuntimeProfile();
+void setRuntimeProfile(String);
+
+// PlatformInterface
+void writeLog(String);
+int openTun(TunOptions) throws Exception;
+boolean usePlatformAutoDetectInterfaceControl();
+void autoDetectInterfaceControl(int) throws Exception;
+void startDefaultInterfaceMonitor(InterfaceUpdateListener) throws Exception;
+void closeDefaultInterfaceMonitor(InterfaceUpdateListener) throws Exception;
+NetworkInterfaceIterator getInterfaces() throws Exception;
+boolean underNetworkExtension();
+
+// TunOptions
+RoutePrefixIterator getInet4Address();
+RoutePrefixIterator getInet4RouteAddress();
+RoutePrefixIterator getInet4RouteExcludeAddress();
+RoutePrefixIterator getInet6Address();
+RoutePrefixIterator getInet6RouteAddress();
+RoutePrefixIterator getInet6RouteExcludeAddress();
+StringBox getDNSServerAddress() throws Exception;
+int getMTU();
+boolean getAutoRoute();
+boolean getStrictRoute();
+String getIPv6Mode();
+
+// Core lifecycle
+static void Clash.setup(SetupOptions) throws Exception;
+static BoxService Clash.newService(PlatformInterface) throws Exception;
+void BoxService.start(String) throws Exception;
+void BoxService.reload(String) throws Exception;
+void BoxService.close() throws Exception;
+String BoxService.status();
+String BoxService.mode();
+void BoxService.setMode(String) throws Exception;
+void BoxService.pause();
+void BoxService.wake();
+```
+
+This confirms the exact bridge surface but does not make the current pinned runtime profile Android-compatible. The profile change remains a hard gate before calling `Clash.setup` from the app.
