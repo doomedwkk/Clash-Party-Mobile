@@ -152,6 +152,7 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
     fun getVpnStatus(invoke: Invoke) {
         val result = JSObject()
         result.put("running", ClashVpnService.isRunning)
+        result.put("starting", ClashVpnService.isStarting)
         result.put("error", ClashVpnService.lastError ?: "")
         invoke.resolve(result)
     }

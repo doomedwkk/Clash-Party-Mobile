@@ -27,6 +27,7 @@ class ClashVpnService : VpnService() {
                 startForeground(NOTIFICATION_ID, buildNotification())
                 val profilePath = intent.getStringExtra(EXTRA_PROFILE_PATH)
                 lastError = null
+                isStarting = true
                 isRunning = false
                 if (profilePath.isNullOrBlank()) {
                     stopWithError("没有提供配置文件路径")
@@ -160,6 +161,7 @@ class ClashVpnService : VpnService() {
                 mtu = TUN_MTU
             )
             isRunning = true
+            isStarting = false
         } catch (error: Throwable) {
             stopWithError("建立 Android VPN 隧道失败：${error.message ?: error.javaClass.simpleName}")
         }
@@ -173,6 +175,7 @@ class ClashVpnService : VpnService() {
 
     private fun stopTunnel() {
         isRunning = false
+        isStarting = false
         if (runCatching { Clash.isLoaded() }.getOrDefault(false)) {
             runCatching { Clash.stopTun() }
         }
@@ -202,6 +205,8 @@ class ClashVpnService : VpnService() {
         private const val TUN_DNS6 = "fdfe:dcba:9876::2"
         private const val TUN_MTU = 1400
         @Volatile var isRunning: Boolean = false
+            private set
+        @Volatile var isStarting: Boolean = false
             private set
         @Volatile var lastError: String? = null
             private set

@@ -159,6 +159,7 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
   const [vpnBusy, setVpnBusy] = useState(false)
   const [vpnMessage, setVpnMessage] = useState('尚未启动')
   const [vpnRunning, setVpnRunning] = useState(false)
+  const [vpnStarting, setVpnStarting] = useState(false)
   const [traffic, setTraffic] = useState<TrafficSnapshot | null>(null)
   const [totalTraffic, setTotalTraffic] = useState<TrafficSnapshot | null>(null)
 
@@ -167,8 +168,15 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
     let active = true
     const refreshTraffic = async () => {
       try {
-        const status = await invoke<{ running: boolean; error?: string }>('plugin:clash-core|getVpnStatus')
-        if (status.error && active) setVpnMessage(status.error)
+        const status = await invoke<{ running: boolean; starting?: boolean; error?: string }>('plugin:clash-core|getVpnStatus')
+        if (active) {
+          setVpnRunning(status.running)
+          setVpnStarting(Boolean(status.starting))
+          if (status.error) setVpnMessage(status.error)
+          else if (status.starting) setVpnMessage('Mihomo 正在初始化并建立 TUN 隧道…')
+          else if (status.running) setVpnMessage('代理服务正在运行')
+          else setVpnMessage('代理服务未运行')
+        }
         if (!status.running) {
           if (active) { setTraffic(null); setTotalTraffic(null) }
           return
@@ -213,8 +221,7 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
           return
         }
         await invoke('plugin:clash-core|startVpn', { config: profile.content })
-        setVpnRunning(true)
-        setVpnMessage('启动请求已提交；正在初始化 Mihomo 和 TUN')
+        setVpnMessage('启动请求已提交，正在等待原生服务状态…')
       }
     } catch (error) {
       setVpnMessage(String(error))
@@ -227,13 +234,13 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
     <div className="content-stack">
       <section className="hero-card">
         <div className="hero-topline">
-          <span className="pill"><span className="state-dot" /> {vpnRunning ? "已提交启动请求" : "尚未启动"}</span>
+          <span className="pill"><span className="state-dot" /> {vpnStarting ? "正在启动" : vpnRunning ? "运行中" : "尚未启动"}</span>
           <span className="muted-text">Mihomo Core</span>
         </div>
-        <div className="hero-title">{vpnRunning ? '代理服务启动请求已提交' : '代理服务未运行'}</div>
+        <div className="hero-title">{vpnStarting ? '代理服务正在启动' : vpnRunning ? '代理服务运行中' : '代理服务未运行'}</div>
         <p>{vpnMessage}。Android 端将请求系统 VPN 授权，并使用当前配置启动 Mihomo。</p>
         {runtimeInfo?.platform === 'android'
-          ? <button className="primary-button" onClick={() => void toggleVpn()} disabled={vpnBusy}>{vpnBusy ? '请稍候…' : vpnRunning ? '停止代理服务' : '启动代理服务'}</button>
+          ? <button className="primary-button" onClick={() => void toggleVpn()} disabled={vpnBusy || vpnStarting}>{vpnBusy ? '请稍候…' : vpnStarting ? '正在启动…' : vpnRunning ? '停止代理服务' : '启动代理服务'}</button>
           : <button className="primary-button" disabled>Android 原生 VPN 接口</button>}
       </section>
 
