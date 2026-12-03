@@ -1,13 +1,11 @@
-# Core integration decision record
+# Mobile core integration decision
 
-Status: **candidate dependencies pinned for a technical spike; not yet integrated**.
+This document records the implementation choice and the evidence required before calling the mobile app a working VPN client.
 
-## Confirmed CI baseline
+## Current shell build evidence
 
-The repository has successful GitHub Actions builds for the current mobile shell:
-
-- Android debug APK run: https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47000640327
-- iOS simulator build run: https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47000645196
+- Android debug APK (Tauri shell): https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47000640327
+- iOS Simulator debug build (Tauri shell): https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47000645196
 
 These validate the Tauri shell build only. They do not include a proxy core, Android VpnService, iOS Packet Tunnel extension, or device signing.
 
@@ -39,17 +37,22 @@ Apple requires the Network Extension entitlement for `NEPacketTunnelProvider`. S
 
 The ProjectClash kernel source includes an Android ARM64 build target, but that output is only a core binary. It is not an Android VPN app and does not create the OS-managed TUN interface by itself.
 
+The pinned Android ARM64 core build has now succeeded on commit `af70a10b0d6d1e025dc3fa6c8a2a8b15da5800b2`. The workflow uploaded artifact `projectclash-core-android-arm64-a5cb38d` (about 23.1 MB): https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47003111697
+
 A useful integration seam exists in the pinned Go binding: `PlatformInterface.OpenTun(options TunOptions) (int32, error)` supplies a file descriptor to the core. The core's `BoxService.Start` asks the platform implementation for this descriptor before attaching its TUN listener. This is a promising fit for returning the descriptor created by Android's `VpnService.Builder.establish()`, but it still requires a native implementation, correct descriptor ownership, outbound-socket protection to avoid VPN loops, and real device tests. Do not assume that merely returning a file descriptor is sufficient.
 
-An initial pinned-core build workflow is now defined at [core-android-build.yml](../.github/workflows/core-android-build.yml). It builds the upstream `android-arm64` target and uploads the core binary as a separate CI artifact. A successful core build still does not implement `VpnService` or establish TUN packet handoff.
+An initial pinned-core build workflow is defined at [core-android-build.yml](../.github/workflows/core-android-build.yml). It builds the upstream `android-arm64` target and uploads the core binary as a separate CI artifact.
+
+The next build experiment is [android-gomobile-binding.yml](../.github/workflows/android-gomobile-binding.yml). It attempts to compile the pinned `bind/clash` Go API into an Android AAR using gomobile/gobind v0.1.13. This is an integration feasibility check, not yet an app dependency or a functioning VPN adapter. The AAR must build successfully and its generated Java API must be reviewed before writing the Kotlin bridge against it.
 
 ### Android spike acceptance criteria
 
 1. Pin and build the selected kernel source for Android arm64; verify its exported control API and runtime dependencies.
-2. Implement a Kotlin `VpnService` with user consent, foreground notification, TUN descriptor ownership, IPv4/IPv6 routes, DNS, MTU, and lifecycle recovery.
-3. Connect the core's supported TUN/packet handoff to the service without routing packets through a fake or loopback-only path.
-4. Expose start/stop/state/errors/traffic to the React UI through a Tauri mobile plugin.
-5. Install on a physical ARM64 Android device and verify traffic routing, DNS, stop/restart, and network changes.
+2. Produce and inspect an Android AAR for the supported Go binding API, or document why a dedicated Android binding layer is needed.
+3. Implement a Kotlin `VpnService` with user consent, foreground notification, TUN descriptor ownership, IPv4/IPv6 routes, DNS, MTU, and lifecycle recovery.
+4. Connect the core's supported TUN/packet handoff to the service without routing packets through a fake or loopback-only path.
+5. Expose start/stop/state/errors/traffic to the React UI through a Tauri mobile plugin.
+6. Install on a physical ARM64 Android device and verify traffic routing, DNS, stop/restart, and network changes.
 
 ## Tauri boundary
 
