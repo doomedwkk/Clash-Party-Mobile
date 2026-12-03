@@ -67,10 +67,40 @@ jobs:
           file upstream-clash/artifacts/clash-core.aar
           unzip -l upstream-clash/artifacts/clash-core.aar | head -80
 
-      - name: Upload Android AAR
+      - name: Inspect generated Java API
+        working-directory: upstream-clash
+        run: |
+          mkdir -p artifacts/api-report
+          unzip -p artifacts/clash-core.aar classes.jar > artifacts/api-report/classes.jar
+          jar tf artifacts/api-report/classes.jar | sort > artifacts/api-report/classes.txt
+          {
+            echo "Pinned ProjectClash revision: a5cb38dab6123ff1dded608b0d7fdceca9027421"
+            echo "gomobile: v0.1.13"
+            echo "Target: Android arm64-v8a"
+            echo
+            echo "=== Generated classes ==="
+            cat artifacts/api-report/classes.txt
+            echo
+            echo "=== Public Java API ==="
+            while IFS= read -r classfile; do
+              case "$classfile" in
+                *.class) ;;
+                *) continue ;;
+              esac
+              class="${classfile%.class}"
+              class="${class//\//.}"
+              javap -classpath artifacts/api-report/classes.jar -public "$class" 2>/dev/null || true
+            done < artifacts/api-report/classes.txt
+          } > artifacts/api-report/API.txt
+          sed -n '1,260p' artifacts/api-report/API.txt
+
+      - name: Upload Android AAR and API report
         uses: actions/upload-artifact@v4
         with:
           name: projectclash-gomobile-android-aar-arm64-a5cb38d
-          path: upstream-clash/artifacts/clash-core.aar
+          path: |
+            upstream-clash/artifacts/clash-core.aar
+            upstream-clash/artifacts/api-report/API.txt
+            upstream-clash/artifacts/api-report/classes.txt
           if-no-files-found: error
           retention-days: 14
