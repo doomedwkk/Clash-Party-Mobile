@@ -86,7 +86,7 @@ function App() {
           {page === 'overview' && <Overview onNavigate={setPage} runtimeInfo={runtimeInfo} runtimeError={runtimeError} />}
           {page === 'proxies' && <ProxyPreviewPage />}
           {page === 'profiles' && <ProfileManager />}
-          {page === 'connections' && <EmptyPage title="活动连接" description="内核连接跟踪接口尚未接入。" />}
+          {page === 'connections' && <EmptyPage title="活动连接" description="实时连接数据接口正在接入。" />}
           {page === 'logs' && <EmptyPage title="运行日志" description="内核日志与诊断信息尚未接入。" />}
           {page === 'settings' && <EmptyPage title="应用设置" description="DNS、规则、网络和外观设置将在此实现。" />}
         </main>
@@ -196,7 +196,7 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
 
       <section className="notice">
         <strong>开发状态</strong>
-        <p>Android 已接入 Mihomo 与 VpnService 启动流程，但当前 CI 尚未通过 Kotlin 编译，且未进行真机流量验证；iOS Packet Tunnel Extension 仍未接入。</p>
+        <p>Android APK 已通过 CI 构建，包含 Mihomo 与 VpnService 接入代码；尚未进行真机流量验证，iOS Packet Tunnel Extension 仍未实现。</p>
       </section>
     </div>
   )
