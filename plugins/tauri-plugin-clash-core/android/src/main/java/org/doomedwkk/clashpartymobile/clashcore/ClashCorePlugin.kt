@@ -16,6 +16,12 @@ import io.github.oviron.libmihomo.Clash
 import java.io.File
 
 @InvokeArg
+internal class CoreActionArgs {
+    lateinit var method: String
+    var data: String = ""
+}
+
+@InvokeArg
 internal class StartVpnArgs {
     lateinit var config: String
 }
@@ -62,6 +68,28 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(JSObject().putValue("accepted", true))
         } catch (error: Throwable) {
             invoke.reject(error.message ?: "Unable to start VPN service")
+        }
+    }
+
+    @Command
+    fun invokeAction(invoke: Invoke) {
+        try {
+            if (!Clash.isLoaded()) Clash.load(activity.applicationInfo.nativeLibraryDir)
+            Clash.assertReady()
+            val args = invoke.parseArgs(CoreActionArgs::class.java)
+            require(args.method.isNotBlank()) { "An action method is required" }
+            val action = JSONObject()
+                .put("id", UUID.randomUUID().toString())
+                .put("method", args.method)
+                .put("data", args.data)
+                .toString()
+            Clash.invokeAction(action) { result ->
+                val response = JSObject()
+                response.put("raw", result ?: "")
+                invoke.resolve(response)
+            }
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Mihomo action failed")
         }
     }
 
