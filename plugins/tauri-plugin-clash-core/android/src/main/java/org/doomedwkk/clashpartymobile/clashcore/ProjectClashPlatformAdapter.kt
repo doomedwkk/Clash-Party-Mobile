@@ -107,7 +107,7 @@ internal class ProjectClashPlatformAdapter(
     }
 
     private fun addDns(options: TunOptions, builder: VpnService.Builder) {
-        val dns = options.dnsServerAddress?.value?.trim().orEmpty()
+        val dns = options.getDNSServerAddress()?.value?.trim().orEmpty()
         if (dns.isNotEmpty()) {
             builder.addDnsServer(InetAddress.getByName(dns))
         }
@@ -190,15 +190,15 @@ internal class ProjectClashPlatformAdapter(
         defaultName: String?
     ): ClashNetworkInterface {
         val result = ClashNetworkInterface()
-        result.index = source.index
-        result.name = source.name
-        result.mtu = runCatching { source.mtu }.getOrDefault(0)
-        result.type = 0 // Interface type enum is intentionally left unknown until mapped to the pinned core.
-        result.metered = source.name == defaultName &&
+        result.setIndex(source.getIndex())
+        result.setName(source.getName())
+        result.setMTU(runCatching { source.getMTU() }.getOrDefault(0))
+        result.setType(0) // Interface type enum is intentionally left unknown until mapped to the pinned core.
+        result.setMetered(source.name == defaultName &&
             connectivity.activeNetwork?.let {
                 connectivity.getNetworkCapabilities(it)
                     ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false
-            } == true
+            } == true)
 
         var flags = FLAG_AVAILABLE
         if (runCatching { source.isUp }.getOrDefault(false)) {
@@ -209,10 +209,10 @@ internal class ProjectClashPlatformAdapter(
         if (runCatching { source.supportsMulticast() }.getOrDefault(false)) flags = flags or FLAG_MULTICAST
         if (source.name == defaultName) flags = flags or FLAG_DEFAULT
         if (source.name.startsWith("tun", ignoreCase = true)) flags = flags or FLAG_OWN_TUNNEL
-        result.flags = flags
-        result.addresses = CoreStringIterator(
+        result.setFlags(flags)
+        result.setAddresses(CoreStringIterator(
             source.interfaceAddresses.map { it.address.hostAddress.orEmpty() + "/" + it.networkPrefixLength }
-        )
+        ))
         return result
     }
 
