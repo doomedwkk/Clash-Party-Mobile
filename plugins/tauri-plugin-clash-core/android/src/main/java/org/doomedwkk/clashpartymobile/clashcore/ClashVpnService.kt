@@ -82,8 +82,11 @@ class ClashVpnService : VpnService() {
             val descriptor = Builder()
                 .setSession("Clash Party")
                 .addAddress(TUN_ADDRESS, 30)
+                .addAddress(TUN_ADDRESS6, 126)
                 .addRoute("0.0.0.0", 0)
+                .addRoute("::", 0)
                 .addDnsServer(TUN_DNS)
+                .addDnsServer(TUN_DNS6)
                 .setMtu(TUN_MTU)
                 .establish() ?: throw IllegalStateException("Android rejected VPN interface")
 
@@ -99,8 +102,8 @@ class ClashVpnService : VpnService() {
                 },
                 device = "Clash Party",
                 stack = "system",
-                address = "$TUN_ADDRESS/30",
-                dns = TUN_DNS,
+                address = "$TUN_ADDRESS/30,$TUN_ADDRESS6/126",
+                dns = "$TUN_DNS,$TUN_DNS6",
                 mtu = TUN_MTU
             )
             isRunning = true
@@ -141,6 +144,8 @@ class ClashVpnService : VpnService() {
         private const val NOTIFICATION_ID = 7301
         private const val TUN_ADDRESS = "172.19.0.1"
         private const val TUN_DNS = "172.19.0.2"
+        private const val TUN_ADDRESS6 = "fdfe:dcba:9876::1"
+        private const val TUN_DNS6 = "fdfe:dcba:9876::2"
         private const val TUN_MTU = 1400
         @Volatile var isRunning: Boolean = false
             private set
