@@ -333,6 +333,7 @@ function ProxyPreviewPage() {
       </section>
       {active && preview && (preview.error ? <section className="notice"><strong>无法解析配置</strong><p>{preview.error}</p></section> : <>
         <section className="stats-grid"><StatCard label="代理节点" value={String(preview.proxies.length)} unit="配置中定义" /><StatCard label="代理组" value={String(preview.groups.length)} unit="配置中定义" /></section>
+        {preview.warnings.length > 0 && <section className="notice"><strong>配置引用提醒</strong>{preview.warnings.map((warning, index) => <p key={index}>{warning}</p>)}</section>}
         <section className="panel"><div className="panel-heading"><div><h2>代理组</h2><p>组内引用的节点名称</p></div></div>
           {preview.groups.length === 0 ? <p className="muted-text">此配置没有 proxy-groups。</p> : preview.groups.map(group => <div key={group.name} style={{padding:'12px 0',borderBottom:'1px solid var(--border, #303642)'}}><div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center'}}><strong>{group.name}</strong><span className="coming-soon">{group.type}</span></div><p className="muted-text">{group.proxies.length ? group.proxies.join(' · ') : '未列出成员'}</p></div>)}
         </section>
