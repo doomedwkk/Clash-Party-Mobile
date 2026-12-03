@@ -370,7 +370,8 @@ function ProxyPreviewPage() {
         setMessage('请先在「概览」页面启动代理服务，再加载真实代理组')
         return
       }
-      const result = await coreAction('getProxies')
+      const raw = await coreAction('getProxies')
+      const result = typeof raw === 'string' ? JSON.parse(raw) : raw
       setGroups(result?.proxies ?? {})
       setMessage('已从 Mihomo 内核读取代理组')
     } catch (error) {
