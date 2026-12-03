@@ -5,7 +5,7 @@
     <application>
         <service
             android:name="org.doomedwkk.clashpartymobile.clashcore.ClashVpnService"
-            android:exported="false"
+            android:exported="true"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:foregroundServiceType="specialUse">
             <intent-filter>
