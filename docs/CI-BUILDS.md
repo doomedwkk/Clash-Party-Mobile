@@ -12,8 +12,10 @@ Workflow: [Android debug APK](../.github/workflows/android-build.yml)
 
 - Runner: GitHub-hosted Ubuntu.
 - Output intent: debug APK for install/UI smoke testing.
-- Build command: `npm run tauri -- android build --debug --apk`.
+- Build command (ARM64 preview): `npm run tauri -- android build --debug --apk --target aarch64`.
+- Only the `aarch64-linux-android` Rust target is installed for this job; CI checks that the APK does not contain 32-bit or x86 native libraries.
 - Artifact: `clash-party-mobile-android-debug` (14-day retention).
+- The earlier universal debug APK was 457,964,837 bytes and contained four ABI copies of the Tauri native library. The ARM64-only build is intended to avoid packaging unused ABIs; its final size must be confirmed from the new artifact.
 - A successful build does not mean Mihomo is embedded or Android VPN routing works.
 
 ## iOS
@@ -25,6 +27,17 @@ Workflow: [iOS simulator build check](../.github/workflows/ios-build.yml)
 - Purpose: validate that the Tauri iOS project initializes and the app compiles for the simulator.
 - Artifact: simulator build output, not a device-installable IPA.
 - This workflow deliberately does not claim to produce a signed device IPA.
+
+## iOS device UI preview (unsigned)
+
+Workflow: [iOS device unsigned IPA preview](../.github/workflows/ios-device-unsigned.yml)
+
+- Runner: GitHub-hosted macOS.
+- Target: `aarch64` (physical iOS device, not simulator).
+- Build command: `npm run tauri -- ios build --debug --target aarch64 --no-sign --ci`.
+- Intended artifact: `clash-party-mobile-ios-device-unsigned-ui-preview`.
+- This is an unsigned UI-only preview intended for inspection/testing through a compatible sideloading workflow. It is not an App Store IPA and does not contain a Packet Tunnel extension; it cannot establish a VPN.
+- The first CI run must confirm that the current Tauri CLI/Xcode toolchain exports the IPA successfully. Do not distribute it as a production build.
 
 ## Core integration spike
 
