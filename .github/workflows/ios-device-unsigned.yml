@@ -6,16 +6,6 @@ concurrency:
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["bootstrap/**"]
-    paths:
-      - "src/**"
-      - "src-tauri/**"
-      - "plugins/**"
-      - "package.json"
-      - "vite.config.ts"
-      - ".github/workflows/ios-device-unsigned.yml"
-
 jobs:
   ios-device-unsigned:
     runs-on: macos-15
