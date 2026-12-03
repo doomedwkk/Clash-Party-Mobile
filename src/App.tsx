@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { validateYamlSyntax } from './lib/yaml'
+import { readProxyConfigPreview, validateYamlSyntax } from './lib/yaml'
 
 type RuntimeInfo = {
   platform: string
@@ -84,7 +84,7 @@ function App() {
           </div>
 
           {page === 'overview' && <Overview onNavigate={setPage} runtimeInfo={runtimeInfo} runtimeError={runtimeError} />}
-          {page === 'proxies' && <EmptyPage title="代理节点" description="连接 Mihomo 内核后，这里会显示代理节点和代理组。" />}
+          {page === 'proxies' && <ProxyPreviewPage />}
           {page === 'profiles' && <ProfileManager />}
           {page === 'connections' && <EmptyPage title="活动连接" description="内核连接跟踪接口尚未接入。" />}
           {page === 'logs' && <EmptyPage title="运行日志" description="内核日志与诊断信息尚未接入。" />}
@@ -304,6 +304,43 @@ function ProfileManager() {
         </section>
       )}
       <section className="notice"><strong>当前能力边界</strong><p>{message}。尚未连接 Mihomo 内核，因此配置不能启动代理、更新订阅或执行真实 YAML 语义校验。</p></section>
+    </div>
+  )
+}
+
+function ProxyPreviewPage() {
+  const [profiles, setProfiles] = useState<StoredProfile[]>([])
+  const [selected, setSelected] = useState('')
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('clash-party-mobile-profiles') || '[]') as StoredProfile[]
+      setProfiles(Array.isArray(saved) ? saved : [])
+      setSelected(current => current || saved[0]?.id || '')
+    } catch { setProfiles([]) }
+  }, [])
+  const active = profiles.find(profile => profile.id === selected)
+  const preview = active ? readProxyConfigPreview(active.content) : null
+  return (
+    <div className="content-stack">
+      <section className="panel">
+        <div className="panel-heading"><div><h2>配置代理预览</h2><p>从本地 YAML 提取代理节点与代理组</p></div><span className="coming-soon">离线预览</span></div>
+        {profiles.length === 0 ? <div className="empty-panel"><div className="empty-symbol">⇄</div><h2>尚无可预览的配置</h2><p>先到「配置」页面导入一个 YAML 文件。</p></div> : <>
+          <label className="stat-label" htmlFor="proxy-preview-profile">选择配置文件</label>
+          <select id="proxy-preview-profile" value={selected} onChange={event => setSelected(event.target.value)} style={{width:'100%',marginTop:8,padding:12,borderRadius:10,background:'var(--surface, #171b23)',color:'inherit',border:'1px solid var(--border, #303642)'}}>
+            {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+          </select>
+        </>}
+      </section>
+      {active && preview && (preview.error ? <section className="notice"><strong>无法解析配置</strong><p>{preview.error}</p></section> : <>
+        <section className="stats-grid"><StatCard label="代理节点" value={String(preview.proxies.length)} unit="配置中定义" /><StatCard label="代理组" value={String(preview.groups.length)} unit="配置中定义" /></section>
+        <section className="panel"><div className="panel-heading"><div><h2>代理组</h2><p>组内引用的节点名称</p></div></div>
+          {preview.groups.length === 0 ? <p className="muted-text">此配置没有 proxy-groups。</p> : preview.groups.map(group => <div key={group.name} style={{padding:'12px 0',borderBottom:'1px solid var(--border, #303642)'}}><div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center'}}><strong>{group.name}</strong><span className="coming-soon">{group.type}</span></div><p className="muted-text">{group.proxies.length ? group.proxies.join(' · ') : '未列出成员'}</p></div>)}
+        </section>
+        <section className="panel"><div className="panel-heading"><div><h2>代理节点</h2><p>名称、协议类型和服务器地址</p></div></div>
+          {preview.proxies.length === 0 ? <p className="muted-text">此配置没有 proxies。</p> : preview.proxies.map(proxy => <div key={proxy.name} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid var(--border, #303642)'}}><div style={{minWidth:0}}><strong>{proxy.name}</strong><p className="muted-text">{proxy.server ? proxy.server + (proxy.port ? ':' + proxy.port : '') : '服务器信息未提供'}</p></div><span className="coming-soon">{proxy.type}</span></div>)}
+        </section>
+      </>)}
+      <section className="notice"><strong>功能说明</strong><p>这是本地配置解析预览，不代表节点可用或已连接。延迟测试、节点选择和实时状态需要接入 Mihomo 内核后才能启用。</p></section>
     </div>
   )
 }
