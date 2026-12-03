@@ -38,7 +38,7 @@ export function readProxyConfigPreview(source: string): ProxyConfigPreview {
     }
     return { proxies: parsedProxies, groups: parsedGroups, warnings }
   } catch (error) {
-    return { proxies: [], groups: [], error: error instanceof Error ? error.message : '无法解析配置文件' }
+    return { proxies: [], groups: [], warnings: [], error: error instanceof Error ? error.message : '无法解析配置文件' }
   }
 }
 
