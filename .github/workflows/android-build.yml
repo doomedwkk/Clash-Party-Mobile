@@ -19,6 +19,11 @@ jobs:
   android-debug:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # The pinned Mihomo AAR download task currently uses a Gradle script action
+      # that is not configuration-cache serializable. Keep the build deterministic
+      # until that task is moved into a standalone Gradle plugin class.
+      GRADLE_OPTS: -Dorg.gradle.configuration-cache=false
     steps:
       - uses: actions/checkout@v4
 
