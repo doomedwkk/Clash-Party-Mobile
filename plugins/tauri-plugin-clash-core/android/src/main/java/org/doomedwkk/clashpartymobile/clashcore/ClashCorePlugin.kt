@@ -94,6 +94,13 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun getVpnStatus(invoke: Invoke) {
+        val result = JSObject()
+        result.put("running", ClashVpnService.isRunning)
+        invoke.resolve(result)
+    }
+
+    @Command
     fun stopVpn(invoke: Invoke) {
         activity.startService(Intent(activity, ClashVpnService::class.java).apply {
             action = ClashVpnService.ACTION_STOP
