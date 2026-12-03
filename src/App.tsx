@@ -161,7 +161,7 @@ function ProfileManager() {
 
   async function importFile(file?: File) {
     if (!file) return
-    if (!/\\.(ya?ml|txt)$/i.test(file.name)) {
+    if (!/\.(ya?ml|txt)$/i.test(file.name)) {
       setMessage('文件格式不支持，请选择 .yaml、.yml 或 .txt 文件')
       return
     }
@@ -186,7 +186,7 @@ function ProfileManager() {
     const profile: StoredProfile = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name,
-      content: 'mixed-port: 7890\\nmode: rule\\nlog-level: info\\n',
+      content: 'mixed-port: 7890\nmode: rule\nlog-level: info\n',
       updatedAt: new Date().toLocaleString()
     }
     setProfiles(current => [profile, ...current])
