@@ -1,0 +1,1 @@
+-keep class org.doomedwkk.clashpartymobile.clashcore.ClashCorePlugin { *; }

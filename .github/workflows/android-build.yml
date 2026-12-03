@@ -10,6 +10,7 @@ on:
     paths:
       - "src/**"
       - "src-tauri/**"
+      - "plugins/**"
       - "package.json"
       - "vite.config.ts"
       - ".github/workflows/android-build.yml"
