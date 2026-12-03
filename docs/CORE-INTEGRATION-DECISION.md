@@ -43,7 +43,7 @@ A useful integration seam exists in the pinned Go binding: `PlatformInterface.Op
 
 An initial pinned-core build workflow is defined at [core-android-build.yml](../.github/workflows/core-android-build.yml). It builds the upstream `android-arm64` target and uploads the core binary as a separate CI artifact.
 
-The pinned `bind/clash` Go API now builds successfully into an Android ARM64 AAR with gomobile/gobind v0.1.13. Successful build: https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47005743652 (artifact `projectclash-gomobile-android-aar-arm64-a5cb38d`, containing `classes.jar` and `jni/arm64-v8a/libgojni.so`). The AAR is a build artifact only; it is not yet wired into the app and does not create a VPN tunnel. The workflow is being extended to publish a generated Java API report so the Kotlin bridge can target the exact exported surface rather than guessed method names.
+The pinned `bind/clash` Go API now builds successfully into an Android ARM64 AAR with gomobile/gobind v0.1.13. Successful build: https://github.com/doomedwkk/Clash-Party-Mobile/actions/runs/47005743652 (artifact `projectclash-gomobile-android-aar-arm64-a5cb38d`, containing `classes.jar` and `jni/arm64-v8a/libgojni.so`). I downloaded and inspected the AAR: the generated package is `app.clashparty.core.clash`, and Kotlin can implement the exported `PlatformInterface` and `TunOptions` contracts. See [ANDROID-BINDING-API.md](ANDROID-BINDING-API.md) for verified signatures and constraints. In particular, the upstream runtime profile list currently contains only Apple profiles, so Android runtime compatibility still needs an explicit resolution. The AAR is not yet wired into the app and does not create a VPN tunnel.
 
 ### Android spike acceptance criteria
 
