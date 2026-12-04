@@ -34,6 +34,11 @@ internal class StartVpnArgs {
 }
 
 @InvokeArg
+internal class FetchSubscriptionArgs {
+    lateinit var url: String
+}
+
+@InvokeArg
 internal class ValidateConfigArgs {
     lateinit var config: String
 }
@@ -89,6 +94,58 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
                 }
             } catch (error: Throwable) {
                 invoke.reject(error.message ?: "Unable to start VPN service")
+            }
+        }
+    }
+
+
+    @Command
+    fun fetchSubscription(invoke: Invoke) {
+        val args = try {
+            invoke.parseArgs(FetchSubscriptionArgs::class.java)
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Invalid subscription URL arguments")
+            return
+        }
+        ioScope.launch {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                val parsed = java.net.URL(args.url)
+                require(parsed.protocol == "http" || parsed.protocol == "https") { "Subscription URL must use HTTP or HTTPS" }
+                connection = (parsed.openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 25000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "ClashPartyMobile/1.0")
+                    setRequestProperty("Accept", "text/yaml, text/plain, application/yaml, */*")
+                }
+                val status = connection.responseCode
+                require(status in 200..299) { "Subscription server returned HTTP $status" }
+                val declaredLength = connection.getHeaderFieldLong("Content-Length", -1L)
+                require(declaredLength <= 5L * 1024L * 1024L) { "Subscription exceeds 5 MB limit" }
+                val output = java.io.ByteArrayOutputStream()
+                connection.inputStream.use { input ->
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 5 * 1024 * 1024) { "Subscription exceeds 5 MB limit" }
+                        output.write(buffer, 0, count)
+                    }
+                }
+                val content = output.toString(Charsets.UTF_8.name())
+                require(content.isNotBlank()) { "Subscription server returned empty content" }
+                val response = JSObject()
+                response.put("content", content)
+                response.put("finalUrl", connection.url.toString())
+                invoke.resolve(response)
+            } catch (error: Throwable) {
+                invoke.reject(error.message ?: "Unable to download subscription")
+            } finally {
+                connection?.disconnect()
             }
         }
     }
