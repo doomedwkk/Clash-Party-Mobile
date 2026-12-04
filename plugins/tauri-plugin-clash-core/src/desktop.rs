@@ -3,7 +3,7 @@ use tauri::{plugin::PluginApi, AppHandle, Runtime};
 
 use crate::models::{
     AcceptedResult, ActionResult, ConfigValidationResult, LogsResult, PermissionResult,
-    RuntimeInfo, VpnStatus,
+    RuntimeInfo, SubscriptionResult, VpnStatus,
 };
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -56,6 +56,10 @@ impl<R: Runtime> ClashCore<R> {
             valid: false,
             message: "Native Mihomo validation is available on Android only.".into(),
         })
+    }
+
+    pub fn fetch_subscription(&self, url: String) -> crate::Result<SubscriptionResult> {
+        Err(crate::Error::Io(std::io::Error::new(std::io::ErrorKind::Unsupported, format!("Native subscription fetch is unavailable on desktop for {url}"))))
     }
 
     pub fn get_logs(&self) -> crate::Result<LogsResult> {
