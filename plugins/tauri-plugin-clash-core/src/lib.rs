@@ -35,7 +35,8 @@ pub fn init<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
             commands::get_vpn_status,
             commands::invoke_action,
             commands::validate_config,
-            commands::get_logs
+            commands::get_logs,
+            commands::fetch_subscription
         ])
         .setup(|app, api| {
             #[cfg(mobile)]
