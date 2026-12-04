@@ -19,6 +19,7 @@ const commands = [
   ['invoke_action', 'invokeAction'],
   ['validate_config', 'validateConfig'],
   ['get_logs', 'getLogs'],
+  ['fetch_subscription', 'fetchSubscription'],
 ]
 
 for (const [rustName, nativeName] of commands) {
