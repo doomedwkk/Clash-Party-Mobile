@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "invoke_action",
     "validate_config",
     "get_logs",
+    "fetch_subscription",
 ];
 
 fn main() {
