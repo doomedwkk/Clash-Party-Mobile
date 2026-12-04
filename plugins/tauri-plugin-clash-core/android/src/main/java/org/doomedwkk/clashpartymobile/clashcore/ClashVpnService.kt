@@ -210,7 +210,9 @@ class ClashVpnService : VpnService() {
 
     private fun stopWithError(reason: String, generation: Long) {
         if (!isCurrentStart(generation)) return
-        startupGeneration.compareAndSet(generation, generation + 1)
+        // Only the generation that still owns startup may tear down the service.
+        // A stale callback must not stop a newer user-requested tunnel.
+        if (!startupGeneration.compareAndSet(generation, generation + 1)) return
         lastError = reason
         stopTunnel()
         stopSelf()
