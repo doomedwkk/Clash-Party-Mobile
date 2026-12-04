@@ -39,3 +39,4 @@ assert.match(mihomoRuntime, /@Synchronized\s+fun\s+ensureReady/, 'native Mihomo 
 assert.match(vpnService, /ioScope\.launch\s*\{\s*establishTunnel\(generation\)\s*\}/, 'TUN establishment must run off the main thread')
 assert.match(vpnService, /startupGeneration\.incrementAndGet\(\)/, 'stop/revoke must invalidate in-flight startup callbacks')
 assert.match(vpnService, /Os\.close\(detachedFd\)/, 'failed TUN startup must close a detached descriptor')
+assert.match(vpnService, /if \(!startupGeneration\.compareAndSet\(generation, generation \+ 1\)\) return/, 'stale startup errors must not stop a newer VPN generation')
