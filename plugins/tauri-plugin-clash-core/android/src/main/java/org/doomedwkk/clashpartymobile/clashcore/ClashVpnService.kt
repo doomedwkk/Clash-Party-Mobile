@@ -156,7 +156,7 @@ class ClashVpnService : VpnService() {
         var detachedFd = -1
         var descriptor: android.os.ParcelFileDescriptor? = null
         try {
-            descriptor = Builder()
+            val established = Builder()
                 .setSession("Clash Party")
                 .addAddress(TUN_ADDRESS, 30)
                 .addAddress(TUN_ADDRESS6, 126)
@@ -166,12 +166,18 @@ class ClashVpnService : VpnService() {
                 .addDnsServer(TUN_DNS6)
                 .setMtu(TUN_MTU)
                 .establish() ?: throw IllegalStateException("Android rejected VPN interface")
+            descriptor = established
 
             if (!isCurrentStart(generation)) {
-                descriptor.close()
+                established.close()
                 return
             }
-            detachedFd = descriptor.detachFd()
+            detachedFd = established.detachFd()
+            if (!isCurrentStart(generation)) {
+                Os.close(detachedFd)
+                detachedFd = -1
+                return
+            }
             Clash.startTUN(
                 fd = detachedFd,
                 cb = object : TunInterface {
