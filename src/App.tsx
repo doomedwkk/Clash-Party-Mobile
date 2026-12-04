@@ -362,14 +362,24 @@ function ProfileManager() {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 25000)
     try {
-      const response = await fetch(parsed.toString(), {
-        method: 'GET',
-        redirect: 'follow',
-        signal: controller.signal,
-        headers: { Accept: 'text/yaml, text/plain, application/yaml, */*' }
-      })
-      if (!response.ok) throw new Error(`订阅服务器返回 HTTP ${response.status}`)
-      const text = await response.text()
+      let text = ''
+      let finalUrl = parsed.toString()
+      try {
+        const native = await invoke<{ content: string; finalUrl: string }>(
+          'plugin:clash-core|fetch_subscription',
+          { url: parsed.toString() }
+        )
+        text = native.content
+        finalUrl = native.finalUrl || finalUrl
+      } catch {
+        // Browser preview and platforms without the native downloader use fetch.
+        const response = await fetch(parsed.toString(), {
+          method: 'GET', redirect: 'follow', signal: controller.signal,
+          headers: { Accept: 'text/yaml, text/plain, application/yaml, */*' }
+        })
+        if (!response.ok) throw new Error(`订阅服务器返回 HTTP ${response.status}`)
+        text = await response.text()
+      }
       if (!text.trim()) throw new Error('订阅服务器返回了空内容')
       if (text.length > 5 * 1024 * 1024) throw new Error('订阅配置超过 5 MB，已停止导入')
       let content = text.replace(/^\uFEFF/, '').trim()
@@ -387,7 +397,7 @@ function ProfileManager() {
       if (!validation.valid) throw new Error(`下载成功，但内容不是有效的 Clash YAML：${validation.message}`)
       const profile: StoredProfile = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        name: parsed.hostname + ' 订阅.yaml',
+        name: new URL(finalUrl).hostname + ' 订阅.yaml',
         content,
         updatedAt: new Date().toLocaleString()
       }
