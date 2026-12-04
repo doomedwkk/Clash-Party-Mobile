@@ -36,6 +36,6 @@ console.log(`Verified ${commands.length} native bridge commands across frontend,
 const mihomoRuntime = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/MihomoRuntime.kt')
 const vpnService = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/ClashVpnService.kt')
 assert.match(mihomoRuntime, /@Synchronized\s+fun\s+ensureReady/, 'native Mihomo load gate must be synchronized')
-assert.match(vpnService, /ioScope\.launch\s*\{\s*establishTunnel\(generation\)\s*\\}/, 'TUN establishment must run off the main thread')
+assert.match(vpnService, /ioScope\.launch\s*\{\s*establishTunnel\(generation\)\s*\}/, 'TUN establishment must run off the main thread')
 assert.match(vpnService, /startupGeneration\.incrementAndGet\(\)/, 'stop/revoke must invalidate in-flight startup callbacks')
 assert.match(vpnService, /Os\.close\(detachedFd\)/, 'failed TUN startup must close a detached descriptor')
