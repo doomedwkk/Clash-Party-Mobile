@@ -32,3 +32,8 @@ for (const [rustName, nativeName] of commands) {
 }
 
 console.log(`Verified ${commands.length} native bridge commands across frontend, Rust, permissions, Kotlin, and Swift.`)
+
+const mihomoRuntime = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/MihomoRuntime.kt')
+const vpnService = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/ClashVpnService.kt')
+assert.match(mihomoRuntime, /@Synchronized\\s+fun\\s+ensureReady/, 'native Mihomo load gate must be synchronized')
+assert.match(vpnService, /ioScope\\.launch\\s*\\{\\s*establishTunnel\\(\\)\\s*\\}/, 'TUN establishment must run off the main thread')

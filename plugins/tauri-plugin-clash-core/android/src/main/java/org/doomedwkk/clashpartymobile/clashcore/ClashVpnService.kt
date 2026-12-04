@@ -88,7 +88,9 @@ class ClashVpnService : VpnService() {
                         mainHandler.post { stopWithError("Mihomo 初始化失败：$error") }
                     } else {
                         configurePersistentLogs(homeDir) {
-                            mainHandler.post { establishTunnel() }
+                            // Establishing the TUN and starting the native packet loop can be
+                            // expensive; keep it off the Android main thread.
+                            ioScope.launch { establishTunnel() }
                         }
                     }
                 }

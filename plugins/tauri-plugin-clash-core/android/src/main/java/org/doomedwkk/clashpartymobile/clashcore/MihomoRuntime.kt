@@ -7,6 +7,7 @@ import io.github.oviron.libmihomo.Clash
  * Every command that touches the native facade must pass this ABI gate first.
  */
 internal object MihomoRuntime {
+    @Synchronized
     fun ensureReady(nativeLibraryDir: String): Int {
         if (!Clash.isLoaded()) {
             Clash.load(nativeLibraryDir)
