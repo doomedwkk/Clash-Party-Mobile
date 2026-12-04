@@ -140,7 +140,7 @@ function App() {
       </div>
 
       <nav className="bottom-nav" aria-label="主导航">
-        {navigation.slice(0, 5).map((item) => (
+        {navigation.map((item) => (
           <button
             className={page === item.id ? 'bottom-item active' : 'bottom-item'}
             key={item.id}
@@ -319,6 +319,8 @@ function ProfileManager() {
   const [selected, setSelected] = useState<string>('')
   const [message, setMessage] = useState('配置文件仅保存在本机应用存储中')
   const [draftName, setDraftName] = useState('')
+  const [subscriptionUrl, setSubscriptionUrl] = useState('')
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false)
 
   useEffect(() => {
     localStorage.setItem('clash-party-mobile-profiles', JSON.stringify(profiles))
@@ -346,6 +348,61 @@ function ProfileManager() {
         : `已导入 ${file.name}，但 YAML 检查未通过：${validation.message}`)
     } catch {
       setMessage('读取文件失败，请重试')
+    }
+  }
+
+  async function importSubscription() {
+    const url = subscriptionUrl.trim()
+    if (!url) { setMessage('请先粘贴订阅 URL'); return }
+    let parsed: URL
+    try { parsed = new URL(url) } catch { setMessage('订阅地址格式不正确'); return }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') { setMessage('订阅地址必须使用 HTTP 或 HTTPS'); return }
+    setSubscriptionBusy(true)
+    setMessage('正在下载订阅配置…')
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 25000)
+    try {
+      const response = await fetch(parsed.toString(), {
+        method: 'GET',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: { Accept: 'text/yaml, text/plain, application/yaml, */*' }
+      })
+      if (!response.ok) throw new Error(`订阅服务器返回 HTTP ${response.status}`)
+      const text = await response.text()
+      if (!text.trim()) throw new Error('订阅服务器返回了空内容')
+      if (text.length > 5 * 1024 * 1024) throw new Error('订阅配置超过 5 MB，已停止导入')
+      let content = text.replace(/^\\uFEFF/, '').trim()
+      let validation = validateYamlSyntax(content)
+      if (!validation.valid) {
+        try {
+          const normalized = content.replace(/\\s/g, '')
+          const binary = atob(normalized)
+          const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
+          const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\\uFEFF/, '').trim()
+          const decodedValidation = validateYamlSyntax(decoded)
+          if (decodedValidation.valid) { content = decoded; validation = decodedValidation }
+        } catch { /* keep the original response and report its YAML error below */ }
+      }
+      if (!validation.valid) throw new Error(`下载成功，但内容不是有效的 Clash YAML：${validation.message}`)
+      const profile: StoredProfile = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: parsed.hostname + ' 订阅.yaml',
+        content,
+        updatedAt: new Date().toLocaleString()
+      }
+      setProfiles(current => [profile, ...current])
+      setSelected(profile.id)
+      setSubscriptionUrl('')
+      setMessage(`订阅已导入：${profile.name}（${(content.length / 1024).toFixed(1)} KB）。请继续执行 Mihomo 配置校验。`)
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      setMessage(reason.includes('Failed to fetch')
+        ? '订阅下载失败：目标服务器可能禁止跨域请求（CORS），或当前网络无法访问。请检查订阅地址。'
+        : reason.includes('aborted') ? '订阅下载超时（25 秒），请检查网络或订阅服务器。' : `订阅导入失败：${reason}`)
+    } finally {
+      window.clearTimeout(timeout)
+      setSubscriptionBusy(false)
     }
   }
 
@@ -406,6 +463,12 @@ function ProfileManager() {
         <div className="panel-heading">
           <div><h2>本地配置</h2><p>导入、编辑和导出 YAML 配置</p></div>
           <span className="coming-soon">{profiles.length} 个文件</span>
+        </div>
+        <div className="subscription-import">
+          <label htmlFor="subscription-url">订阅链接</label>
+          <input id="subscription-url" type="url" inputMode="url" autoComplete="url" placeholder="https://example.com/subscribe?token=…" value={subscriptionUrl} onChange={event => setSubscriptionUrl(event.target.value)} disabled={subscriptionBusy} />
+          <button className="primary-button" onClick={() => void importSubscription()} disabled={subscriptionBusy || !subscriptionUrl.trim()}>{subscriptionBusy ? '正在下载订阅…' : '从 URL 导入订阅'}</button>
+          <p className="muted-text">支持返回 Clash / Mihomo YAML 的 HTTP(S) 订阅链接及 Base64 编码 YAML。若服务端禁止跨域请求，需由原生网络层代理下载。</p>
         </div>
         <div className="quick-grid">
           <label className="quick-action">
