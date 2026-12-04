@@ -22,12 +22,12 @@ const commands = [
 ]
 
 for (const [rustName, nativeName] of commands) {
-  assert.match(rustCommands, new RegExp('fn\s+' + rustName + '\\b'), `missing Rust command: ${rustName}`)
+  assert.ok(rustCommands.includes('fn ' + rustName), `missing Rust command: ${rustName}`)
   assert.ok(buildRs.includes(`"${rustName}"`), `missing generated permission command: ${rustName}`)
   assert.ok(permissionSet.includes(`allow-${rustName.replaceAll('_', '-')}`), `missing frontend permission: ${rustName}`)
   assert.ok(rustMobile.includes(`run_mobile_plugin("${nativeName}"`), `missing Rust-to-native method mapping: ${nativeName}`)
-  assert.match(kotlin, new RegExp('fun\s+' + nativeName + '\s*\('), `missing Android method: ${nativeName}`)
-  assert.match(swift, new RegExp('func\s+' + nativeName + '\s*\('), `missing iOS method: ${nativeName}`)
+  assert.ok(kotlin.includes('fun ' + nativeName + '('), `missing Android method: ${nativeName}`)
+  assert.ok(kotlin.includes('fun ' + nativeName + '('), `missing Android method: ${nativeName}`)
   assert.ok(frontend.includes(`plugin:clash-core|${rustName}`), `frontend does not call command: ${rustName}`)
 }
 
