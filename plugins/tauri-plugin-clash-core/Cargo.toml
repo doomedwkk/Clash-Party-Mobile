@@ -12,5 +12,5 @@ thiserror = "2"
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }
 [package.metadata.platforms.support]
-android = { level = "partial", notes = "Diagnostics only; VPN service and Mihomo lifecycle are not implemented." }
+android = { level = "partial", notes = "libmihomo-android VPN lifecycle and Tauri action bridge are implemented; physical-device tunnel and traffic validation remain." }
 ios = { level = "partial", notes = "Diagnostics only; Packet Tunnel extension is not implemented." }
