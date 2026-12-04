@@ -90,13 +90,13 @@ class ClashVpnService : VpnService() {
                 check(File(profilePath).isFile) { "Mihomo profile does not exist: $profilePath" }
                 val init = JSONObject().put("homeDir", homeDir.absolutePath).toString()
                 val setup = JSONObject().put("profile", profilePath).toString()
-                Clash.quickSetup(init, setup) { error ->
-                    if (!isCurrentStart(generation)) return@quickSetup
+                Clash.quickSetup(init, setup) setupReady@{ error ->
+                    if (!isCurrentStart(generation)) return@setupReady
                     if (!error.isNullOrEmpty()) {
                         mainHandler.post { stopWithError("Mihomo 初始化失败：$error", generation) }
                     } else {
-                        configurePersistentLogs(homeDir) {
-                            if (!isCurrentStart(generation)) return@configurePersistentLogs
+                        configurePersistentLogs(homeDir) logsReady@{
+                            if (!isCurrentStart(generation)) return@logsReady
                             // Establishing the TUN and starting the native packet loop can be
                             // expensive; keep it off the Android main thread.
                             ioScope.launch { establishTunnel(generation) }
