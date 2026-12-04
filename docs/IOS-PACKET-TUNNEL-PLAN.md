@@ -43,10 +43,22 @@ Use a consistent identifier family derived from this repository's existing app I
 
 ## Signing and sideloading gate
 
-Apple documents that `NEPacketTunnelProvider` requires the `com.apple.developer.networking.networkextension` entitlement, enabled for the App ID. The containing app and extension also need matching provisioning and App Group configuration.
+The target distribution path for the user's iPhone 12 on iOS 16.6 is **TrollStore-installed unsigned/fakesigned IPA**, not App Store distribution and not a paid Apple Developer signing workflow.
 
-An unsigned IPA can compile and contain an extension target, but it cannot acquire missing Apple-authorized entitlements by itself. TrollStore installation is not a substitute for an Apple provisioning profile that authorizes Network Extension. The existing unsigned UI preview must not be labelled a working VPN build.
+TrollStore documents that it preserves arbitrary entitlements embedded in app binaries when installing an IPA. Third-party iOS VPN projects also publish unsigned IPAs containing a Packet Tunnel extension with `packet-tunnel-provider` and App Group entitlements and document direct TrollStore installation on iOS 16.0–16.6.1. This makes a no-paid-developer-account route technically plausible and it must be tested on the target device.
 
+Required packaging:
+- Include the containing app and `PlugIns/*.appex` Packet Tunnel extension in the IPA.
+- Embed `com.apple.developer.networking.networkextension = [packet-tunnel-provider]` in the appropriate app/extension binaries.
+- Embed the matching App Group entitlement in both app and extension.
+- Fakesign all executable binaries with the intended entitlements before packaging; do not strip the extension or its entitlement metadata.
+- Verify the final IPA archive contents, entitlements, bundle IDs, extension point, and minimum OS in CI.
+- Install with TrollStore on iOS 16.6 and test VPN profile creation, system consent, tunnel start, packet routing, stop, and restart.
+
+A normal free Apple ID provisioning profile does not grant the Network Extension entitlement. That limitation does **not** establish that TrollStore cannot install and run a correctly packaged extension. Do not require a paid developer account for the user's target workflow unless on-device testing demonstrates a specific entitlement or OS restriction that cannot be worked around.
+
+An unsigned UI-only IPA with no `.appex` is not a working VPN build and must not be presented as one.
+ 
 ## Build-toolchain gate
 
 The upstream source build guide currently requires a full Xcode installation and Go 1.26.11 with pinned gomobile/gobind v0.1.13. The prebuilt XCFramework release can be evaluated to avoid building the kernel from source, but compatibility with this repository's current macOS CI runner and generated Tauri Xcode project must be tested before adopting it.
