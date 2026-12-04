@@ -364,15 +364,19 @@ function ProfileManager() {
     try {
       let text = ''
       let finalUrl = parsed.toString()
-      try {
+      const platform = await invoke<RuntimeInfo>('plugin:clash-core|get_runtime_info')
+        .then(info => info.platform)
+        .catch(() => 'browser')
+      if (platform === 'android') {
         const native = await invoke<{ content: string; finalUrl: string }>(
           'plugin:clash-core|fetch_subscription',
           { url: parsed.toString() }
         )
         text = native.content
         finalUrl = native.finalUrl || finalUrl
-      } catch {
-        // Browser preview and platforms without the native downloader use fetch.
+      } else {
+        // iOS native downloader is not wired yet; browser/iOS use fetch and may
+        // still be subject to server CORS policy.
         const response = await fetch(parsed.toString(), {
           method: 'GET', redirect: 'follow', signal: controller.signal,
           headers: { Accept: 'text/yaml, text/plain, application/yaml, */*' }
