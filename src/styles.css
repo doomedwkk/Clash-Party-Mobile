@@ -80,3 +80,40 @@ button { font: inherit; }
   .bottom-item small { font-size: 9px; }
   .bottom-item.active { color: #a9bcff; }
 }
+
+
+/* Subscription import controls */
+.subscription-import { display: grid; gap: 9px; padding: 15px; margin-bottom: 12px; border: 1px solid #35435a; border-radius: 12px; background: #1a2230; }
+.subscription-import label { color: #dce5f5; font-size: 12px; font-weight: 650; }
+.subscription-import input { width: 100%; min-width: 0; min-height: 44px; padding: 11px 12px; border: 1px solid #3a4658; border-radius: 9px; outline: none; color: #edf0f6; background: #101722; font: inherit; font-size: 14px; }
+.subscription-import input:focus { border-color: #819cf0; box-shadow: 0 0 0 3px #819cf022; }
+.subscription-import .primary-button { width: 100%; min-height: 44px; margin: 0; color: #fff; background: #526bd0; font-size: 13px; font-weight: 650; }
+.subscription-import .primary-button:disabled { opacity: .5; }
+.subscription-import .muted-text { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .app-shell { min-height: 100dvh; }
+  .topbar { position: sticky; top: 0; z-index: 20; min-height: 56px; height: auto; padding-top: max(8px, env(safe-area-inset-top)); }
+  .brand-mark { width: 32px; height: 32px; }
+  .engine-state { max-width: 48%; font-size: 10px; text-align: right; }
+  .main-content { min-width: 0; width: 100%; padding: 18px 12px calc(104px + env(safe-area-inset-bottom)); }
+  .page-heading { gap: 8px; }
+  .page-heading h1 { font-size: 21px; }
+  .panel { min-width: 0; padding: 14px; }
+  .panel-heading { min-width: 0; gap: 8px; }
+  .panel-heading h2 { overflow-wrap: anywhere; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-grid { grid-template-columns: minmax(0, 1fr); }
+  .bottom-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; overflow: visible; padding: 6px 3px calc(6px + env(safe-area-inset-bottom)); }
+  .bottom-item { min-width: 0; width: 100%; min-height: 48px; justify-content: center; gap: 2px; padding: 4px 1px; }
+  .bottom-item span { font-size: 17px; line-height: 1.2; }
+  .bottom-item small { font-size: clamp(8px, 2.5vw, 10px); white-space: nowrap; }
+  .subscription-import { padding: 12px; }
+  .subscription-import input { font-size: 16px; }
+  textarea { max-width: 100%; }
+}
+@media (max-width: 360px) {
+  .engine-state { font-size: 9px; }
+  .bottom-item small { font-size: 8px; }
+  .main-content { padding-left: 10px; padding-right: 10px; }
+}
