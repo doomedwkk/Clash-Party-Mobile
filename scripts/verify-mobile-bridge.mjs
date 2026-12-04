@@ -38,5 +38,5 @@ const vpnService = read('../plugins/tauri-plugin-clash-core/android/src/main/jav
 assert.match(mihomoRuntime, /@Synchronized\s+fun\s+ensureReady/, 'native Mihomo load gate must be synchronized')
 assert.match(vpnService, /ioScope\.launch\s*\{\s*establishTunnel\(generation\)\s*\}/, 'TUN establishment must run off the main thread')
 assert.match(vpnService, /startupGeneration\.incrementAndGet\(\)/, 'stop/revoke must invalidate in-flight startup callbacks')
-assert.match(vpnService, /Os\.close\(detachedFd\)/, 'failed TUN startup must close a detached descriptor')
+assert.match(vpnService, /ParcelFileDescriptor\.adoptFd\(detachedFd\)\.close\(\)/, 'failed TUN startup must close a detached descriptor')
 assert.match(vpnService, /if \(!startupGeneration\.compareAndSet\(generation, generation \+ 1\)\) return/, 'stale startup errors must not stop a newer VPN generation')
