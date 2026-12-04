@@ -56,3 +56,14 @@ pub struct ActionArgs {
     pub method: String,
     pub data: String,
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriptionArgs { pub url: String }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriptionResult {
+    pub content: String,
+    pub final_url: String,
+}
