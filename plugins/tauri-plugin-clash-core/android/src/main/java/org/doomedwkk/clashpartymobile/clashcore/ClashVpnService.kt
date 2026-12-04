@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.IBinder
-import android.system.Os
 import android.os.Handler
 import android.os.Looper
 import java.io.File
