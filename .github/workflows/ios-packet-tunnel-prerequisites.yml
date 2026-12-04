@@ -25,3 +25,5 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
       - name: Verify pinned Packet Tunnel dependencies
         run: bash scripts/verify-ios-packet-tunnel-deps.sh
+
+# Dependency validation is intentionally separate from IPA packaging until the extension target exists.
