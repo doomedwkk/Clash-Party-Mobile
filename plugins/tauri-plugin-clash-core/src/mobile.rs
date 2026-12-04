@@ -3,7 +3,7 @@ use tauri::{plugin::{PluginApi, PluginHandle}, AppHandle, Runtime};
 
 use crate::models::{
     AcceptedResult, ActionArgs, ActionResult, ConfigArgs, ConfigValidationResult, LogsResult,
-    PermissionResult, RuntimeInfo, VpnStatus,
+    PermissionResult, RuntimeInfo, SubscriptionArgs, SubscriptionResult, VpnStatus,
 };
 
 #[cfg(target_os = "ios")]
@@ -52,6 +52,10 @@ impl<R: Runtime> ClashCore<R> {
 
     pub fn validate_config(&self, config: String) -> crate::Result<ConfigValidationResult> {
         self.0.run_mobile_plugin("validateConfig", ConfigArgs { config }).map_err(Into::into)
+    }
+
+    pub fn fetch_subscription(&self, url: String) -> crate::Result<SubscriptionResult> {
+        self.0.run_mobile_plugin("fetchSubscription", SubscriptionArgs { url }).map_err(Into::into)
     }
 
     pub fn get_logs(&self) -> crate::Result<LogsResult> {
