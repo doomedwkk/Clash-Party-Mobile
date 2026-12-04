@@ -50,6 +50,12 @@ class ClashCorePlugin: Plugin {
         ])
     }
 
+    @objc public func fetchSubscription(_ invoke: Invoke) throws {
+        // iOS currently falls back to the web fetch path until native URLSession
+        // support is connected to the Packet Tunnel implementation.
+        invoke.resolve(["content": "", "finalUrl": ""])
+    }
+
     @objc public func getLogs(_ invoke: Invoke) throws {
         invoke.resolve([
             "available": false,
