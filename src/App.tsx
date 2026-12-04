@@ -282,7 +282,7 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
 
       <section className="notice">
         <strong>开发状态</strong>
-        <p>Android APK 已通过 CI 构建，包含 Mihomo 与 VpnService 接入代码；尚未进行真机流量验证，iOS Packet Tunnel Extension 仍未实现。</p>
+        <p>Android 已接入 Mihomo 与 VpnService，但当前源码改动尚待新 APK 构建和真机流量验证；iOS Packet Tunnel 扩展仍在开发中。</p>
       </section>
     </div>
   )
