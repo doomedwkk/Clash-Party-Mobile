@@ -41,6 +41,7 @@ kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_1_8 } }
 dependencies {
     implementation("androidx.core:core-ktx:1.9.0")
     implementation("androidx.activity:activity:1.9.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation(project(":tauri-android"))
     implementation(files(mihomoAar).builtBy(downloadMihomoAar))
 }

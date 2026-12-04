@@ -7,12 +7,21 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import java.io.File
 import io.github.oviron.libmihomo.Clash
 import io.github.oviron.libmihomo.TunInterface
 import org.json.JSONObject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class ClashVpnService : VpnService() {
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
     override fun onBind(intent: Intent?): IBinder? = super.onBind(intent)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -65,30 +74,29 @@ class ClashVpnService : VpnService() {
     }
 
     private fun startCore(profilePath: String) {
-        try {
-            MihomoRuntime.ensureReady(applicationInfo.nativeLibraryDir)
-            // Follow libmihomo-android v0.3.14's documented quickSetup contract:
-            // initParams uses the camelCase "homeDir" key and setupParams points
-            // to the profile with the "profile" key. The bridge applies this file
-            // directly; copying it to a guessed config.yaml path bypasses profiles.
-            val homeDir = File(filesDir, "mihomo")
-            check(homeDir.exists() || homeDir.mkdirs()) { "Unable to create Mihomo home directory" }
-            check(File(profilePath).isFile) { "Mihomo profile does not exist: $profilePath" }
-            val init = JSONObject()
-                .put("homeDir", homeDir.absolutePath)
-                .toString()
-            val setup = JSONObject()
-                .put("profile", profilePath)
-                .toString()
-            Clash.quickSetup(init, setup) { error ->
-                if (!error.isNullOrEmpty()) {
-                    stopWithError("Mihomo 初始化失败：$error")
-                } else {
-                    configurePersistentLogs(homeDir) { establishTunnel() }
+        ioScope.launch {
+            try {
+                MihomoRuntime.ensureReady(applicationInfo.nativeLibraryDir)
+                // Follow libmihomo-android v0.3.14's documented quickSetup contract.
+                val homeDir = File(filesDir, "mihomo")
+                check(homeDir.exists() || homeDir.mkdirs()) { "Unable to create Mihomo home directory" }
+                check(File(profilePath).isFile) { "Mihomo profile does not exist: $profilePath" }
+                val init = JSONObject().put("homeDir", homeDir.absolutePath).toString()
+                val setup = JSONObject().put("profile", profilePath).toString()
+                Clash.quickSetup(init, setup) { error ->
+                    if (!error.isNullOrEmpty()) {
+                        mainHandler.post { stopWithError("Mihomo 初始化失败：$error") }
+                    } else {
+                        configurePersistentLogs(homeDir) {
+                            mainHandler.post { establishTunnel() }
+                        }
+                    }
+                }
+            } catch (error: Throwable) {
+                mainHandler.post {
+                    stopWithError("加载 Mihomo 或配置文件失败：${error.message ?: error.javaClass.simpleName}")
                 }
             }
-        } catch (error: Throwable) {
-            stopWithError("加载 Mihomo 或配置文件失败：${error.message ?: error.javaClass.simpleName}")
         }
     }
 
@@ -190,6 +198,7 @@ class ClashVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        ioScope.cancel()
         stopTunnel()
         super.onDestroy()
     }

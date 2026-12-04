@@ -39,7 +39,7 @@ class ClashCorePlugin: Plugin {
 
     @objc public func invokeAction(_ invoke: Invoke) throws {
         invoke.resolve([
-            "raw": "{\\"code\\":-1,\\"data\\":\\"iOS Mihomo runtime 尚未接入。\\"}"
+            "raw": #"{\"code\":-1,\"data\":\"iOS Mihomo runtime 尚未接入。\"}"#
         ])
     }
 
