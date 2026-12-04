@@ -174,7 +174,7 @@ class ClashVpnService : VpnService() {
             }
             detachedFd = established.detachFd()
             if (!isCurrentStart(generation)) {
-                Os.close(detachedFd)
+                android.os.ParcelFileDescriptor.adoptFd(detachedFd).close()
                 detachedFd = -1
                 return
             }
@@ -200,7 +200,7 @@ class ClashVpnService : VpnService() {
             isRunning = true
             isStarting = false
         } catch (error: Throwable) {
-            if (detachedFd >= 0) runCatching { Os.close(detachedFd) }
+            if (detachedFd >= 0) runCatching { android.os.ParcelFileDescriptor.adoptFd(detachedFd).close() }
             runCatching { descriptor?.close() }
             stopWithError("建立 Android VPN 隧道失败：${error.message ?: error.javaClass.simpleName}", generation)
         }
