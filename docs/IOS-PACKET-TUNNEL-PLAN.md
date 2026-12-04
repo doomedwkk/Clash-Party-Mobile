@@ -112,3 +112,14 @@ The current upstream Clash-Client build guide asks for Xcode 27.0 or later. Ther
 - isolate the minimal provider/adapter sources and test them against Xcode 16.4, recording any required source/API compatibility changes.
 
 The prebuilt Go XCFramework may be linkable independently of the Swift toolchain version, but this must be verified in an actual Xcode link/build. The current IPA contains no `.appex` Packet Tunnel extension.
+
+
+## Current implementation checkpoint (2026-12-04)
+
+- The pinned ProjectClash Adapter sources are now vendored under `plugins/tauri-plugin-clash-core/ios/PacketTunnelSupport`, including the upstream GPL-3.0 license.
+- The isolated Swift package builds the upstream packet-flow bridge and provider lifecycle helpers without adding them to the containing Tauri app target.
+- `scripts/verify-ios-packet-tunnel-deps.sh` checks the Swift package, downloads the pinned `Clash.xcframework`, verifies its SHA-256, and checks device/simulator slices and public headers.
+- `.github/workflows/ios-packet-tunnel-prerequisites.yml` runs that dependency check on relevant iOS changes.
+- These steps stage and validate the key dependencies; they do **not** yet add an Xcode Packet Tunnel extension target, link the core into it, or make the iOS VPN operational.
+- The next implementation step is the generated-Xcode-project integration: add the containing app's App Group entitlement, create and embed the `PacketTunnel.appex` target, link the shared core wrapper, and implement the provider plus `NETunnelProviderManager` control path.
+
