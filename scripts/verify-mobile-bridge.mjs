@@ -27,7 +27,7 @@ for (const [rustName, nativeName] of commands) {
   assert.ok(permissionSet.includes(`allow-${rustName.replaceAll('_', '-')}`), `missing frontend permission: ${rustName}`)
   assert.ok(rustMobile.includes(`run_mobile_plugin("${nativeName}"`), `missing Rust-to-native method mapping: ${nativeName}`)
   assert.ok(kotlin.includes('fun ' + nativeName + '('), `missing Android method: ${nativeName}`)
-  assert.ok(kotlin.includes('fun ' + nativeName + '('), `missing Android method: ${nativeName}`)
+  assert.ok(swift.includes('func ' + nativeName + '('), `missing iOS method: ${nativeName}`)
   assert.ok(frontend.includes(`plugin:clash-core|${rustName}`), `frontend does not call command: ${rustName}`)
 }
 
