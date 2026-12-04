@@ -8,7 +8,7 @@ WORK_DIR="${RUNNER_TEMP:-$(mktemp -d)}/clash-ios-sdk-check"
 mkdir -p "$WORK_DIR"
 
 echo "== Build pinned Packet Tunnel adapter package =="
-swift build --package-path "$ROOT/plugins/tauri-plugin-clash-core/ios/PacketTunnelSupport"
+swift test --package-path "$ROOT/plugins/tauri-plugin-clash-core/ios/PacketTunnelSupport"
 
 echo "== Download pinned ProjectClash Apple SDK =="
 curl --fail --location --retry 3 --retry-delay 2 "$SDK_URL" -o "$WORK_DIR/Clash.xcframework.zip"
