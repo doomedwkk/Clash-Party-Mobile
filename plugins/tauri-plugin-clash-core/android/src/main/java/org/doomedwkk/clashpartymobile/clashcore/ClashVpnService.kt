@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.IBinder
+import android.system.Os
 import android.os.Handler
 import android.os.Looper
 import java.io.File
@@ -18,15 +19,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 class ClashVpnService : VpnService() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
+    // Invalidates callbacks from an earlier start when the user stops or restarts the VPN.
+    private val startupGeneration = AtomicLong(0)
     override fun onBind(intent: Intent?): IBinder? = super.onBind(intent)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                startupGeneration.incrementAndGet()
                 lastError = null
                 stopTunnel()
                 stopSelf()
@@ -35,14 +40,15 @@ class ClashVpnService : VpnService() {
             ACTION_START -> {
                 startForeground(NOTIFICATION_ID, buildNotification())
                 val profilePath = intent.getStringExtra(EXTRA_PROFILE_PATH)
+                val generation = startupGeneration.incrementAndGet()
                 lastError = null
                 isStarting = true
                 isRunning = false
                 if (profilePath.isNullOrBlank()) {
-                    stopWithError("没有提供配置文件路径")
+                    stopWithError("没有提供配置文件路径", generation)
                     return START_NOT_STICKY
                 }
-                startCore(profilePath)
+                startCore(profilePath, generation)
             }
         }
         return START_STICKY
@@ -73,10 +79,11 @@ class ClashVpnService : VpnService() {
         }
     }
 
-    private fun startCore(profilePath: String) {
+    private fun startCore(profilePath: String, generation: Long) {
         ioScope.launch {
             try {
                 MihomoRuntime.ensureReady(applicationInfo.nativeLibraryDir)
+                if (!isCurrentStart(generation)) return@launch
                 // Follow libmihomo-android v0.3.14's documented quickSetup contract.
                 val homeDir = File(filesDir, "mihomo")
                 check(homeDir.exists() || homeDir.mkdirs()) { "Unable to create Mihomo home directory" }
@@ -84,19 +91,21 @@ class ClashVpnService : VpnService() {
                 val init = JSONObject().put("homeDir", homeDir.absolutePath).toString()
                 val setup = JSONObject().put("profile", profilePath).toString()
                 Clash.quickSetup(init, setup) { error ->
+                    if (!isCurrentStart(generation)) return@quickSetup
                     if (!error.isNullOrEmpty()) {
-                        mainHandler.post { stopWithError("Mihomo 初始化失败：$error") }
+                        mainHandler.post { stopWithError("Mihomo 初始化失败：$error", generation) }
                     } else {
                         configurePersistentLogs(homeDir) {
+                            if (!isCurrentStart(generation)) return@configurePersistentLogs
                             // Establishing the TUN and starting the native packet loop can be
                             // expensive; keep it off the Android main thread.
-                            ioScope.launch { establishTunnel() }
+                            ioScope.launch { establishTunnel(generation) }
                         }
                     }
                 }
             } catch (error: Throwable) {
                 mainHandler.post {
-                    stopWithError("加载 Mihomo 或配置文件失败：${error.message ?: error.javaClass.simpleName}")
+                    stopWithError("加载 Mihomo 或配置文件失败：${error.message ?: error.javaClass.simpleName}", generation)
                 }
             }
         }
@@ -142,9 +151,12 @@ class ClashVpnService : VpnService() {
         }
     }
 
-    private fun establishTunnel() {
+    private fun establishTunnel(generation: Long) {
+        if (!isCurrentStart(generation)) return
+        var detachedFd = -1
+        var descriptor: android.os.ParcelFileDescriptor? = null
         try {
-            val descriptor = Builder()
+            descriptor = Builder()
                 .setSession("Clash Party")
                 .addAddress(TUN_ADDRESS, 30)
                 .addAddress(TUN_ADDRESS6, 126)
@@ -155,9 +167,13 @@ class ClashVpnService : VpnService() {
                 .setMtu(TUN_MTU)
                 .establish() ?: throw IllegalStateException("Android rejected VPN interface")
 
-            val tunFd = descriptor.detachFd()
+            if (!isCurrentStart(generation)) {
+                descriptor.close()
+                return
+            }
+            detachedFd = descriptor.detachFd()
             Clash.startTUN(
-                fd = tunFd,
+                fd = detachedFd,
                 cb = object : TunInterface {
                     override fun protect(fd: Int) {
                         this@ClashVpnService.protect(fd)
@@ -171,14 +187,24 @@ class ClashVpnService : VpnService() {
                 dns = "$TUN_DNS,$TUN_DNS6",
                 mtu = TUN_MTU
             )
+            if (!isCurrentStart(generation)) {
+                runCatching { Clash.stopTun() }
+                return
+            }
             isRunning = true
             isStarting = false
         } catch (error: Throwable) {
-            stopWithError("建立 Android VPN 隧道失败：${error.message ?: error.javaClass.simpleName}")
+            if (detachedFd >= 0) runCatching { Os.close(detachedFd) }
+            runCatching { descriptor?.close() }
+            stopWithError("建立 Android VPN 隧道失败：${error.message ?: error.javaClass.simpleName}", generation)
         }
     }
 
-    private fun stopWithError(reason: String) {
+    private fun isCurrentStart(generation: Long): Boolean = startupGeneration.get() == generation
+
+    private fun stopWithError(reason: String, generation: Long) {
+        if (!isCurrentStart(generation)) return
+        startupGeneration.compareAndSet(generation, generation + 1)
         lastError = reason
         stopTunnel()
         stopSelf()
@@ -194,12 +220,14 @@ class ClashVpnService : VpnService() {
     }
 
     override fun onRevoke() {
+        startupGeneration.incrementAndGet()
         stopTunnel()
         stopSelf()
         super.onRevoke()
     }
 
     override fun onDestroy() {
+        startupGeneration.incrementAndGet()
         ioScope.cancel()
         stopTunnel()
         super.onDestroy()
