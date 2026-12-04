@@ -45,7 +45,7 @@ type LiveConnection = {
 }
 
 async function invokeCoreAction(method: string, data = ''): Promise<any> {
-  const response = await invoke<{ raw: string }>('plugin:clash-core|invokeAction', { method, data })
+  const response = await invoke<{ raw: string }>('plugin:clash-core|invoke_action', { method, data })
   if (!response.raw) throw new Error('Mihomo 没有返回结果')
   const envelope = JSON.parse(response.raw) as { code?: number; data?: any }
   if (envelope.code !== 0) throw new Error(String(envelope.data ?? 'Mihomo action failed'))
@@ -168,7 +168,7 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
     let active = true
     const refreshTraffic = async () => {
       try {
-        const status = await invoke<{ running: boolean; starting?: boolean; error?: string }>('plugin:clash-core|getVpnStatus')
+        const status = await invoke<{ running: boolean; starting?: boolean; error?: string }>('plugin:clash-core|get_vpn_status')
         if (active) {
           setVpnRunning(status.running)
           setVpnStarting(Boolean(status.starting))
@@ -205,7 +205,7 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
     setVpnBusy(true)
     try {
       if (vpnRunning) {
-        await invoke('plugin:clash-core|stopVpn')
+        await invoke('plugin:clash-core|stop_vpn')
         setVpnRunning(false)
         setVpnMessage('已提交停止请求')
       } else {
@@ -215,12 +215,12 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
           setVpnMessage('请先在「配置」页面导入或创建 YAML 配置')
           return
         }
-        const permission = await invoke<{ granted: boolean }>('plugin:clash-core|requestVpnPermission')
+        const permission = await invoke<{ granted: boolean }>('plugin:clash-core|request_vpn_permission')
         if (!permission.granted) {
           setVpnMessage('未获得系统 VPN 授权')
           return
         }
-        await invoke('plugin:clash-core|startVpn', { config: profile.content })
+        await invoke('plugin:clash-core|start_vpn', { config: profile.content })
         setVpnMessage('启动请求已提交，正在等待原生服务状态…')
       }
     } catch (error) {
@@ -379,7 +379,7 @@ function ProfileManager() {
     setMessage('基础 YAML 检查通过，正在请求 Mihomo 进行配置校验…')
     try {
       const result = await invoke<{ valid: boolean; message: string }>(
-        'plugin:clash-core|validateConfig',
+        'plugin:clash-core|validate_config',
         { config: active.content }
       )
       setMessage(result.valid ? result.message : `Mihomo 配置校验失败：${result.message}`)
@@ -450,7 +450,7 @@ function ProxyPreviewPage() {
   const [delays, setDelays] = useState<Record<string, number>>({})
 
   async function coreAction(method: string, data = ''): Promise<any> {
-    const response = await invoke<{ raw: string }>('plugin:clash-core|invokeAction', { method, data })
+    const response = await invoke<{ raw: string }>('plugin:clash-core|invoke_action', { method, data })
     if (!response.raw) throw new Error('Mihomo 没有返回结果')
     const envelope = JSON.parse(response.raw) as { code?: number; data?: any }
     if (envelope.code !== 0) throw new Error(String(envelope.data ?? 'Mihomo action failed'))
@@ -460,7 +460,7 @@ function ProxyPreviewPage() {
   async function refresh() {
     setBusy(true)
     try {
-      const status = await invoke<{ running: boolean }>('plugin:clash-core|getVpnStatus')
+      const status = await invoke<{ running: boolean }>('plugin:clash-core|get_vpn_status')
       setRunning(status.running)
       if (!status.running) {
         setGroups({})
@@ -554,7 +554,7 @@ function ConnectionsPage() {
   async function refresh() {
     setBusy(true)
     try {
-      const status = await invoke<{ running: boolean }>('plugin:clash-core|getVpnStatus')
+      const status = await invoke<{ running: boolean }>('plugin:clash-core|get_vpn_status')
       setRunning(status.running)
       if (!status.running) {
         setConnections([])
@@ -638,7 +638,7 @@ function LogsPage() {
   async function refresh() {
     setBusy(true)
     try {
-      const result = await invoke<{ available: boolean; content: string; path: string }>('plugin:clash-core|getLogs')
+      const result = await invoke<{ available: boolean; content: string; path: string }>('plugin:clash-core|get_logs')
       setAvailable(result.available)
       setContent(result.content || '')
       setMessage(result.available ? '已读取 Android 本地 Mihomo 日志（最多显示最近 600 行）' : '日志文件尚未生成；请在 Android 端启动代理服务')
