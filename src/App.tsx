@@ -372,14 +372,14 @@ function ProfileManager() {
       const text = await response.text()
       if (!text.trim()) throw new Error('订阅服务器返回了空内容')
       if (text.length > 5 * 1024 * 1024) throw new Error('订阅配置超过 5 MB，已停止导入')
-      let content = text.replace(/^\\uFEFF/, '').trim()
+      let content = text.replace(/^\uFEFF/, '').trim()
       let validation = validateYamlSyntax(content)
       if (!validation.valid) {
         try {
-          const normalized = content.replace(/\\s/g, '')
+          const normalized = content.replace(/\s/g, '')
           const binary = atob(normalized)
           const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
-          const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\\uFEFF/, '').trim()
+          const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '').trim()
           const decodedValidation = validateYamlSyntax(decoded)
           if (decodedValidation.valid) { content = decoded; validation = decodedValidation }
         } catch { /* keep the original response and report its YAML error below */ }
