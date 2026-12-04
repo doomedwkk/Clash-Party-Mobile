@@ -2,7 +2,7 @@ use tauri::{command, AppHandle, Runtime};
 
 use crate::{
     models::{
-        AcceptedResult, ActionResult, ConfigValidationResult, LogsResult, PermissionResult,
+        AcceptedResult, ActionResult, ConfigValidationResult, LogsResult, PermissionResult, SubscriptionArgs, SubscriptionResult,
         RuntimeInfo, VpnStatus,
     },
     ClashCoreExt, Result,
@@ -53,4 +53,12 @@ pub(crate) async fn validate_config<R: Runtime>(
 #[command]
 pub(crate) async fn get_logs<R: Runtime>(app: AppHandle<R>) -> Result<LogsResult> {
     app.clash_core().get_logs()
+}
+
+#[command]
+pub(crate) async fn fetch_subscription<R: Runtime>(
+    app: AppHandle<R>,
+    url: String,
+) -> Result<SubscriptionResult> {
+    app.clash_core().fetch_subscription(url)
 }
