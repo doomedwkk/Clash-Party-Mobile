@@ -53,6 +53,9 @@ console.log(`Verified ${commands.length} native bridge commands across frontend,
 
 const mihomoRuntime = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/MihomoRuntime.kt')
 const vpnService = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/ClashVpnService.kt')
+assert.match(vpnService, /\.setBlocking\(false\)/, 'Android TUN descriptor must be configured non-blocking')
+assert.match(vpnService, /establishWithRetry\(\)/, 'VPN establishment must retry transient null descriptors')
+assert.match(vpnService, /repeat\(2\)[\s\S]*delay\(300\)/, 'VPN establishment must make three attempts with backoff')
 assert.match(mihomoRuntime, /@Synchronized\s+fun\s+ensureReady/, 'native Mihomo load gate must be synchronized')
 assert.match(vpnService, /ioScope\.launch\s*\{\s*establishTunnel\(generation\)\s*\}/, 'TUN establishment must run off the main thread')
 assert.match(vpnService, /startupGeneration\.incrementAndGet\(\)/, 'stop/revoke must invalidate in-flight startup callbacks')
