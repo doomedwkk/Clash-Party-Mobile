@@ -49,9 +49,9 @@ async function invokeCoreAction(method: string, data = ''): Promise<any> {
   if (!response.raw) throw new Error('Mihomo 没有返回结果')
   const envelope = JSON.parse(response.raw) as { code?: number; data?: any; Code?: number; Data?: any }
   const code = envelope.code ?? envelope.Code
-  const data = envelope.data ?? envelope.Data
-  if (code !== 0) throw new Error(String(data ?? 'Mihomo action failed'))
-  return data
+  const resultData = envelope.data ?? envelope.Data
+  if (code !== 0) throw new Error(String(resultData ?? 'Mihomo action failed'))
+  return resultData
 }
 
 function decodeActionData(value: any): any {
@@ -577,9 +577,9 @@ function ProxyPreviewPage() {
     if (!response.raw) throw new Error('Mihomo 没有返回结果')
     const envelope = JSON.parse(response.raw) as { code?: number; data?: any; Code?: number; Data?: any }
     const code = envelope.code ?? envelope.Code
-    const data = envelope.data ?? envelope.Data
-    if (code !== 0) throw new Error(String(data ?? 'Mihomo action failed'))
-    return data
+    const resultData = envelope.data ?? envelope.Data
+    if (code !== 0) throw new Error(String(resultData ?? 'Mihomo action failed'))
+    return resultData
   }
 
   async function refresh() {
