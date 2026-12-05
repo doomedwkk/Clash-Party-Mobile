@@ -309,7 +309,7 @@ function QuickAction({ icon, title, onClick }: { icon: string; title: string; on
 }
 
 
-type StoredProfile = { id: string; name: string; content: string; updatedAt: string }
+type StoredProfile = { id: string; name: string; content: string; updatedAt: string; sourceUrl?: string }
 
 function ProfileManager() {
   const [profiles, setProfiles] = useState<StoredProfile[]>(() => {
@@ -351,71 +351,102 @@ function ProfileManager() {
     }
   }
 
-  async function importSubscription() {
-    const url = subscriptionUrl.trim()
-    if (!url) { setMessage('请先粘贴订阅 URL'); return }
-    let parsed: URL
-    try { parsed = new URL(url) } catch { setMessage('订阅地址格式不正确'); return }
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') { setMessage('订阅地址必须使用 HTTP 或 HTTPS'); return }
-    setSubscriptionBusy(true)
-    setMessage('正在下载订阅配置…')
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 25000)
-    try {
-      let text = ''
-      let finalUrl = parsed.toString()
-      const platform = await invoke<RuntimeInfo>('plugin:clash-core|get_runtime_info')
-        .then(info => info.platform)
-        .catch(() => 'browser')
-      if (platform === 'android') {
-        const native = await invoke<{ content: string; finalUrl: string }>(
-          'plugin:clash-core|fetch_subscription',
-          { url: parsed.toString() }
-        )
-        text = native.content
-        finalUrl = native.finalUrl || finalUrl
-      } else {
-        // iOS native downloader is not wired yet; browser/iOS use fetch and may
-        // still be subject to server CORS policy.
+  async function downloadSubscription(url: string): Promise<{ content: string; finalUrl: string }> {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error('订阅地址必须使用 HTTP 或 HTTPS')
+    }
+    const platform = await invoke<RuntimeInfo>('plugin:clash-core|get_runtime_info')
+      .then(info => info.platform)
+      .catch(() => 'browser')
+    let text = ''
+    let finalUrl = parsed.toString()
+    if (platform === 'android') {
+      const native = await invoke<{ content: string; finalUrl: string }>(
+        'plugin:clash-core|fetch_subscription',
+        { url: parsed.toString() }
+      )
+      text = native.content
+      finalUrl = native.finalUrl || finalUrl
+    } else {
+      const controller = new AbortController()
+      const timeout = window.setTimeout(() => controller.abort(), 25000)
+      try {
         const response = await fetch(parsed.toString(), {
           method: 'GET', redirect: 'follow', signal: controller.signal,
           headers: { Accept: 'text/yaml, text/plain, application/yaml, */*' }
         })
         if (!response.ok) throw new Error(`订阅服务器返回 HTTP ${response.status}`)
         text = await response.text()
+        finalUrl = response.url || finalUrl
+      } finally {
+        window.clearTimeout(timeout)
       }
-      if (!text.trim()) throw new Error('订阅服务器返回了空内容')
-      if (text.length > 5 * 1024 * 1024) throw new Error('订阅配置超过 5 MB，已停止导入')
-      let content = text.replace(/^\uFEFF/, '').trim()
-      let validation = validateYamlSyntax(content)
-      if (!validation.valid) {
-        try {
-          const normalized = content.replace(/\s/g, '')
-          const binary = atob(normalized)
-          const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
-          const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '').trim()
-          const decodedValidation = validateYamlSyntax(decoded)
-          if (decodedValidation.valid) { content = decoded; validation = decodedValidation }
-        } catch { /* keep the original response and report its YAML error below */ }
-      }
-      if (!validation.valid) throw new Error(`下载成功，但内容不是有效的 Clash YAML：${validation.message}`)
+    }
+    if (!text.trim()) throw new Error('订阅服务器返回了空内容')
+    if (text.length > 5 * 1024 * 1024) throw new Error('订阅配置超过 5 MB，已停止导入')
+    let content = text.replace(/^\\uFEFF/, '').trim()
+    let validation = validateYamlSyntax(content)
+    if (!validation.valid) {
+      try {
+        const normalized = content.replace(/\\s/g, '')
+        const binary = atob(normalized)
+        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
+        const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\\uFEFF/, '').trim()
+        const decodedValidation = validateYamlSyntax(decoded)
+        if (decodedValidation.valid) { content = decoded; validation = decodedValidation }
+      } catch { /* retain original content and validation error */ }
+    }
+    if (!validation.valid) throw new Error(`下载成功，但内容不是有效的 Clash YAML：${validation.message}`)
+    return { content, finalUrl }
+  }
+
+  async function importSubscription() {
+    const url = subscriptionUrl.trim()
+    if (!url) { setMessage('请先粘贴订阅 URL'); return }
+    try { new URL(url) } catch { setMessage('订阅地址格式不正确'); return }
+    setSubscriptionBusy(true)
+    setMessage('正在下载并校验订阅配置…')
+    try {
+      const result = await downloadSubscription(url)
       const profile: StoredProfile = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        name: new URL(finalUrl).hostname + ' 订阅.yaml',
-        content,
+        name: new URL(result.finalUrl).hostname + ' 订阅.yaml',
+        content: result.content,
+        sourceUrl: url,
         updatedAt: new Date().toLocaleString()
       }
       setProfiles(current => [profile, ...current])
       setSelected(profile.id)
       setSubscriptionUrl('')
-      setMessage(`订阅已导入：${profile.name}（${(content.length / 1024).toFixed(1)} KB）。请继续执行 Mihomo 配置校验。`)
+      setMessage(`订阅已导入：${profile.name}（${(result.content.length / 1024).toFixed(1)} KB）。来源地址已保存，可随时更新。`)
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       setMessage(reason.includes('Failed to fetch')
-        ? '订阅下载失败：目标服务器可能禁止跨域请求（CORS），或当前网络无法访问。请检查订阅地址。'
-        : reason.includes('aborted') ? '订阅下载超时（25 秒），请检查网络或订阅服务器。' : `订阅导入失败：${reason}`)
+        ? '订阅下载失败：服务器可能禁止跨域请求（CORS），或当前网络无法访问。'
+        : reason.includes('aborted') ? '订阅下载超时（25 秒），请检查网络或订阅服务器。'
+        : `订阅导入失败：${reason}`)
     } finally {
-      window.clearTimeout(timeout)
+      setSubscriptionBusy(false)
+    }
+  }
+
+  async function updateSubscription() {
+    if (!active?.sourceUrl) return
+    setSubscriptionBusy(true)
+    setMessage('正在从已保存的订阅地址获取最新配置…')
+    try {
+      const result = await downloadSubscription(active.sourceUrl)
+      const updatedAt = new Date().toLocaleString()
+      setProfiles(current => current.map(profile => profile.id === active.id
+        ? { ...profile, content: result.content, name: new URL(result.finalUrl).hostname + ' 订阅.yaml', updatedAt }
+        : profile
+      ))
+      setMessage(`订阅更新成功：${active.name}，已替换为最新配置（${(result.content.length / 1024).toFixed(1)} KB）。`)
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      setMessage(`订阅更新失败：${reason}`)
+    } finally {
       setSubscriptionBusy(false)
     }
   }
@@ -505,7 +536,7 @@ function ProfileManager() {
       </section>
       {active && (
         <section className="panel">
-          <div className="panel-heading"><div><h2>{active.name}</h2><p>最后修改：{active.updatedAt}</p></div></div>
+          <div className="panel-heading"><div><h2>{active.name}</h2><p>最后修改：{active.updatedAt}{active.sourceUrl ? ' · 自动更新来源已保存' : ''}</p></div>{active.sourceUrl && <button className="primary-button" onClick={() => void updateSubscription()} disabled={subscriptionBusy}>{subscriptionBusy ? '正在更新…' : '更新订阅'}</button>}</div>
           <textarea aria-label="配置文件内容" value={active.content} onChange={event => updateContent(event.target.value)} spellCheck={false} style={{width:'100%',minHeight:280,resize:'vertical',fontFamily:'ui-monospace,monospace',fontSize:13,lineHeight:1.5,padding:14,borderRadius:12,border:'1px solid var(--border, #303642)',background:'var(--surface, #171b23)',color:'inherit'}} />
           <div className="quick-grid">
             <button className="quick-action" onClick={checkActiveYaml}>检查 YAML 语法</button>
