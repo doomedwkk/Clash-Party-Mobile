@@ -50,9 +50,9 @@ console.log(`Verified ${commands.length} native bridge commands across frontend,
 
 const mihomoRuntime = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/MihomoRuntime.kt')
 const vpnService = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/ClashVpnService.kt')
-assert.match(vpnService, /getConnectionOwnerUid\\(/, 'Android 10+ must resolve process ownership for process-name rules')
-assert.match(vpnService, /return "\$ownerUid\\\\n\$packageName"/, 'process resolver must return UID and package in mihomo bridge format')
-assert.match(vpnService, /parseSocketAddress\\(source\\)/, 'process resolver must parse the source socket tuple')
+assert.ok(vpnService.includes('getConnectionOwnerUid('), 'Android 10+ must resolve process ownership for process-name rules')
+assert.ok(vpnService.includes('return "$ownerUid\\n$packageName"'), 'process resolver must return UID and package in mihomo bridge format')
+assert.ok(vpnService.includes('parseSocketAddress(source)'), 'process resolver must parse the source socket tuple')
 assert.match(frontend, /envelope\.Code/, 'frontend must accept the upstream Mihomo capitalized Code field')
 assert.match(frontend, /envelope\.Data/, 'frontend must accept the upstream Mihomo capitalized Data field')
 assert.match(kotlin, /optInt\("Code", envelope\.optInt\("code"/, 'Android config validation must accept upstream capitalized Code')
