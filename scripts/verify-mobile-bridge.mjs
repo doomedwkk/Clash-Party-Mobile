@@ -32,6 +32,14 @@ for (const [rustName, nativeName] of commands) {
   assert.ok(frontend.includes(`plugin:clash-core|${rustName}`), `frontend does not call command: ${rustName}`)
 }
 
+assert.match(kotlin, /HttpURLConnection/, 'Android subscription download must use native HTTP networking')
+assert.match(kotlin, /total <= 5 \* 1024 \* 1024/, 'Android subscription response must enforce the 5 MB cap')
+assert.match(swift, /URLSession\.shared\.dataTask/, 'iOS subscription download must use native URLSession')
+assert.match(swift, /data\.count <= 5 \* 1024 \* 1024/, 'iOS subscription response must enforce the 5 MB cap')
+assert.match(frontend, /platform === 'android' \|\| platform === 'ios'/, 'both mobile platforms must use native subscription networking')
+assert.match(frontend, /sourceUrl: url/, 'subscription source URL must be persisted')
+assert.match(frontend, /async function updateSubscription\(/, 'subscription update action must exist')
+
 console.log(`Verified ${commands.length} native bridge commands across frontend, Rust, permissions, Kotlin, and Swift.`)
 
 const mihomoRuntime = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/MihomoRuntime.kt')
