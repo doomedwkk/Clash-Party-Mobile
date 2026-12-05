@@ -5,6 +5,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.VpnService
+import android.net.ConnectivityManager
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import android.os.Build
 import android.os.IBinder
 import android.os.Handler
@@ -24,6 +29,8 @@ import java.util.concurrent.atomic.AtomicLong
 class ClashVpnService : VpnService() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
+    private val uidPackageCache = ConcurrentHashMap<Int, String>()
     // Invalidates callbacks from an earlier start when the user stops or restarts the VPN.
     private val startupGeneration = AtomicLong(0)
     override fun onBind(intent: Intent?): IBinder? = super.onBind(intent)
@@ -191,7 +198,28 @@ class ClashVpnService : VpnService() {
                         this@ClashVpnService.protect(fd)
                     }
 
-                    override fun resolverProcess(protocol: Int, source: String, target: String, uid: Int): String = ""
+                    override fun resolverProcess(protocol: Int, source: String, target: String, uid: Int): String {
+                        // Android 10+ can resolve the owning UID from the socket tuple.
+                        // Older releases pass the UID supplied by libmihomo's procfs resolver.
+                        val ownerUid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            runCatching {
+                                connectivity.getConnectionOwnerUid(
+                                    protocol,
+                                    parseSocketAddress(source),
+                                    parseSocketAddress(target)
+                                )
+                            }.getOrDefault(-1)
+                        } else {
+                            uid
+                        }
+                        if (ownerUid < 0) return ""
+                        val packageName = uidPackageCache.getOrPut(ownerUid) {
+                            runCatching {
+                                packageManager.getPackagesForUid(ownerUid)?.firstOrNull().orEmpty()
+                            }.getOrDefault("")
+                        }
+                        return "$ownerUid\n$packageName"
+                    }
                 },
                 device = "Clash Party",
                 stack = "system",
@@ -233,6 +261,12 @@ class ClashVpnService : VpnService() {
                 "Android rejected VPN interface after 3 attempts",
                 lastFailure
             )
+    }
+
+
+    private fun parseSocketAddress(value: String): InetSocketAddress {
+        val parsed = URL("https://$value")
+        return InetSocketAddress(InetAddress.getByName(parsed.host), parsed.port)
     }
 
     private fun isCurrentStart(generation: Long): Boolean = startupGeneration.get() == generation
