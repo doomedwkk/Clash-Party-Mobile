@@ -173,10 +173,12 @@ class ClashCorePlugin(private val activity: Activity) : Plugin(activity) {
                     runCatching { profile.delete() }
                     try {
                         val envelope = JSONObject(raw ?: throw IllegalStateException("Mihomo returned no validation result"))
-                        val valid = envelope.optInt("code", -1) == 0 && envelope.optString("data").isEmpty()
+                        val code = envelope.optInt("Code", envelope.optInt("code", -1))
+                        val data = envelope.optString("Data", envelope.optString("data", ""))
+                        val valid = code == 0 && data.isEmpty()
                         val response = JSObject()
                         response.put("valid", valid)
-                        response.put("message", if (valid) "Mihomo 配置校验通过" else envelope.optString("data", "配置校验失败"))
+                        response.put("message", if (valid) "Mihomo 配置校验通过" else data.ifEmpty { "配置校验失败" }
                         invoke.resolve(response)
                     } catch (error: Throwable) {
                         invoke.reject(error.message ?: "Unable to parse validation result")

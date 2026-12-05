@@ -58,3 +58,10 @@ assert.match(vpnService, /ioScope\.launch\s*\{\s*establishTunnel\(generation\)\s
 assert.match(vpnService, /startupGeneration\.incrementAndGet\(\)/, 'stop/revoke must invalidate in-flight startup callbacks')
 assert.match(vpnService, /ParcelFileDescriptor\.adoptFd\(detachedFd\)\.close\(\)/, 'failed TUN startup must close a detached descriptor')
 assert.match(vpnService, /if \(!startupGeneration\.compareAndSet\(generation, generation \+ 1\)\) return/, 'stale startup errors must not stop a newer VPN generation')
+
+const vpnService = read('../plugins/tauri-plugin-clash-core/android/src/main/java/org/doomedwkk/clashpartymobile/clashcore/ClashVpnService.kt')
+assert.match(frontend, /envelope\\.Code/, 'frontend must accept the upstream Mihomo capitalized Code field')
+assert.match(frontend, /envelope\\.Data/, 'frontend must accept the upstream Mihomo capitalized Data field')
+assert.match(kotlin, /optInt\\("Code", envelope\\.optInt\\("code"/, 'Android config validation must accept upstream capitalized Code')
+assert.match(kotlin, /optString\\("Data", envelope\\.optString\\("data"/, 'Android config validation must accept upstream capitalized Data')
+assert.match(vpnService, /optInt\\("Code", envelope\\.optInt\\("code"/, 'Android log setup must accept upstream capitalized Code')

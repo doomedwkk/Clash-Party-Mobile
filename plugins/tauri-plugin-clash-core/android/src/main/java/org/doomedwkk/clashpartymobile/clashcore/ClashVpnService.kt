@@ -127,7 +127,8 @@ class ClashVpnService : VpnService() {
                 .toString()
             Clash.invokeAction(payload) { raw ->
                 val success = runCatching {
-                    JSONObject(raw ?: "").optInt("code", -1) == 0
+                    val envelope = JSONObject(raw ?: "")
+                    envelope.optInt("Code", envelope.optInt("code", -1)) == 0
                 }.getOrDefault(false)
                 next(success)
             }

@@ -47,9 +47,11 @@ type LiveConnection = {
 async function invokeCoreAction(method: string, data = ''): Promise<any> {
   const response = await invoke<{ raw: string }>('plugin:clash-core|invoke_action', { method, data })
   if (!response.raw) throw new Error('Mihomo 没有返回结果')
-  const envelope = JSON.parse(response.raw) as { code?: number; data?: any }
-  if (envelope.code !== 0) throw new Error(String(envelope.data ?? 'Mihomo action failed'))
-  return envelope.data
+  const envelope = JSON.parse(response.raw) as { code?: number; data?: any; Code?: number; Data?: any }
+  const code = envelope.code ?? envelope.Code
+  const data = envelope.data ?? envelope.Data
+  if (code !== 0) throw new Error(String(data ?? 'Mihomo action failed'))
+  return data
 }
 
 function decodeActionData(value: any): any {
@@ -573,9 +575,11 @@ function ProxyPreviewPage() {
   async function coreAction(method: string, data = ''): Promise<any> {
     const response = await invoke<{ raw: string }>('plugin:clash-core|invoke_action', { method, data })
     if (!response.raw) throw new Error('Mihomo 没有返回结果')
-    const envelope = JSON.parse(response.raw) as { code?: number; data?: any }
-    if (envelope.code !== 0) throw new Error(String(envelope.data ?? 'Mihomo action failed'))
-    return envelope.data
+    const envelope = JSON.parse(response.raw) as { code?: number; data?: any; Code?: number; Data?: any }
+    const code = envelope.code ?? envelope.Code
+    const data = envelope.data ?? envelope.Data
+    if (code !== 0) throw new Error(String(data ?? 'Mihomo action failed'))
+    return data
   }
 
   async function refresh() {
