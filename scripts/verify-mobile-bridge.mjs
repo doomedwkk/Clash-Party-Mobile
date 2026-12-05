@@ -41,6 +41,8 @@ assert.match(frontend, /sourceUrl: url/, 'subscription source URL must be persis
 assert.match(frontend, /async function updateSubscription\(/, 'subscription update action must exist')
 assert.match(frontend, /clash-party-mobile-selected-profile/, 'selected profile ID must persist across app navigation/restarts')
 assert.match(frontend, /profiles\.find\(item => item\.id === selectedProfileId\)/, 'VPN startup must use the selected profile rather than always taking the first')
+assert.match(frontend, /iOS Packet Tunnel 尚未接入/, 'iOS UI must not imply that VPN startup is operational before the extension exists')
+
 
 
 console.log(`Verified ${commands.length} native bridge commands across frontend, Rust, permissions, Kotlin, and Swift.`)
