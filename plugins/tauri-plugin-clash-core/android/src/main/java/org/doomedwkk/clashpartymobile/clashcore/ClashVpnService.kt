@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicLong
 
 class ClashVpnService : VpnService() {
@@ -150,13 +151,15 @@ class ClashVpnService : VpnService() {
         }
     }
 
-    private fun establishTunnel(generation: Long) {
+    private suspend fun establishTunnel(generation: Long) {
         if (!isCurrentStart(generation)) return
         var detachedFd = -1
         var descriptor: android.os.ParcelFileDescriptor? = null
         try {
-            val established = Builder()
+            val builder = Builder()
                 .setSession("Clash Party")
+                // The mihomo TUN packet loop expects a non-blocking descriptor.
+                .setBlocking(false)
                 .addAddress(TUN_ADDRESS, 30)
                 .addAddress(TUN_ADDRESS6, 126)
                 .addRoute("0.0.0.0", 0)
@@ -164,7 +167,10 @@ class ClashVpnService : VpnService() {
                 .addDnsServer(TUN_DNS)
                 .addDnsServer(TUN_DNS6)
                 .setMtu(TUN_MTU)
-                .establish() ?: throw IllegalStateException("Android rejected VPN interface")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                builder.setMetered(false)
+            }
+            val established = builder.establishWithRetry()
             descriptor = established
 
             if (!isCurrentStart(generation)) {
@@ -203,6 +209,29 @@ class ClashVpnService : VpnService() {
             runCatching { descriptor?.close() }
             stopWithError("建立 Android VPN 隧道失败：${error.message ?: error.javaClass.simpleName}", generation)
         }
+    }
+
+
+    /**
+     * Android may briefly return null while the previous VPN interface is being torn down.
+     * Match the retry behavior used by the production libmihomo-android consumer.
+     */
+    private suspend fun Builder.establishWithRetry(): android.os.ParcelFileDescriptor {
+        var lastFailure: Throwable? = null
+        repeat(2) {
+            val descriptor = runCatching { establish() }
+                .onFailure { lastFailure = it }
+                .getOrNull()
+            if (descriptor != null) return descriptor
+            delay(300)
+        }
+        return runCatching { establish() }
+            .onFailure { lastFailure = it }
+            .getOrNull()
+            ?: throw IllegalStateException(
+                "Android rejected VPN interface after 3 attempts",
+                lastFailure
+            )
     }
 
     private fun isCurrentStart(generation: Long): Boolean = startupGeneration.get() == generation
