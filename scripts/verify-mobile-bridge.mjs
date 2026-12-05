@@ -39,6 +39,9 @@ assert.match(swift, /data\.count <= 5 \* 1024 \* 1024/, 'iOS subscription respon
 assert.match(frontend, /platform === 'android' \|\| platform === 'ios'/, 'both mobile platforms must use native subscription networking')
 assert.match(frontend, /sourceUrl: url/, 'subscription source URL must be persisted')
 assert.match(frontend, /async function updateSubscription\(/, 'subscription update action must exist')
+assert.match(frontend, /clash-party-mobile-selected-profile/, 'selected profile ID must persist across app navigation/restarts')
+assert.match(frontend, /profiles\.find\(item => item\.id === selectedProfileId\)/, 'VPN startup must use the selected profile rather than always taking the first')
+
 
 console.log(`Verified ${commands.length} native bridge commands across frontend, Rust, permissions, Kotlin, and Swift.`)
 
