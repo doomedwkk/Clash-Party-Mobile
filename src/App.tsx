@@ -361,7 +361,7 @@ function ProfileManager() {
       .catch(() => 'browser')
     let text = ''
     let finalUrl = parsed.toString()
-    if (platform === 'android') {
+    if (platform === 'android' || platform === 'ios') {
       const native = await invoke<{ content: string; finalUrl: string }>(
         'plugin:clash-core|fetch_subscription',
         { url: parsed.toString() }
