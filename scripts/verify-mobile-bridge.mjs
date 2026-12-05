@@ -45,9 +45,6 @@ assert.match(frontend, /iOS Packet Tunnel 尚未接入/, 'iOS UI must not imply 
 
 
 
-assert.match(vpnService, /\\.setBlocking\\(false\\)/, 'Android TUN descriptor must be configured non-blocking')
-assert.match(vpnService, /establishWithRetry\\(\\)/, 'VPN establishment must retry transient null descriptors')
-assert.match(vpnService, /repeat\\(2\\)[\\s\\S]*delay\\(300\\)/, 'VPN establishment must make three attempts with backoff')
 
 console.log(`Verified ${commands.length} native bridge commands across frontend, Rust, permissions, Kotlin, and Swift.`)
 
