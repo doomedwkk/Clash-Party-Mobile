@@ -239,10 +239,12 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
           <span className="muted-text">Mihomo Core</span>
         </div>
         <div className="hero-title">{vpnStarting ? '代理服务正在启动' : vpnRunning ? '代理服务运行中' : '代理服务未运行'}</div>
-        <p>{vpnMessage}。Android 端将请求系统 VPN 授权，并使用当前配置启动 Mihomo。</p>
+        <p>{vpnMessage}。{runtimeInfo?.platform === 'ios'
+          ? 'iOS Packet Tunnel 尚未接入，当前版本不能启动 iPhone VPN。'
+          : 'Android 端将请求系统 VPN 授权，并使用当前选中的配置启动 Mihomo。'}</p>
         {runtimeInfo?.platform === 'android'
           ? <button className="primary-button" onClick={() => void toggleVpn()} disabled={vpnBusy || vpnStarting}>{vpnBusy ? '请稍候…' : vpnStarting ? '正在启动…' : vpnRunning ? '停止代理服务' : '启动代理服务'}</button>
-          : <button className="primary-button" disabled>Android 原生 VPN 接口</button>}
+          : <button className="primary-button" disabled>{runtimeInfo?.platform === 'ios' ? 'iOS Packet Tunnel 尚未接入' : '原生 VPN 接口不可用'}</button>}
       </section>
 
       <section className="panel">
