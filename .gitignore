@@ -1,0 +1,29 @@
+# JavaScript
+node_modules/
+dist/
+*.local
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Android
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+
+# Apple
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.mobileprovision
+*.p12
+*.cer
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.mobileconfig

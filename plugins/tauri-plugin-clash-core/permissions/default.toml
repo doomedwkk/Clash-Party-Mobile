@@ -1,0 +1,13 @@
+[default]
+description = "Allows the frontend to access the native runtime bridge commands."
+permissions = [
+  "allow-get-runtime-info",
+  "allow-request-vpn-permission",
+  "allow-start-vpn",
+  "allow-stop-vpn",
+  "allow-get-vpn-status",
+  "allow-invoke-action",
+  "allow-validate-config",
+  "allow-get-logs",
+  "allow-fetch-subscription"
+]

@@ -1,0 +1,16 @@
+[package]
+name = "tauri-plugin-clash-core"
+version = "0.1.0"
+description = "Native runtime bridge for Clash Party Mobile"
+authors = ["Clash Party Mobile contributors"]
+edition = "2021"
+links = "tauri-plugin-clash-core"
+[dependencies]
+tauri = { version = "2" }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+[package.metadata.platforms.support]
+android = { level = "partial", notes = "libmihomo-android VPN lifecycle and Tauri action bridge are implemented; physical-device tunnel and traffic validation remain." }
+ios = { level = "partial", notes = "Diagnostics only; Packet Tunnel extension is not implemented." }

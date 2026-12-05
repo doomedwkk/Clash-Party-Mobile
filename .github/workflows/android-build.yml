@@ -1,0 +1,117 @@
+name: Android debug APK
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+on:
+  workflow_dispatch:
+  push:
+    branches: ["bootstrap/**"]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "plugins/tauri-plugin-clash-core/android/**"
+      - "plugins/tauri-plugin-clash-core/src/**"
+      - "plugins/tauri-plugin-clash-core/permissions/**"
+      - "plugins/tauri-plugin-clash-core/build.rs"
+      - "plugins/tauri-plugin-clash-core/Cargo.toml"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/android-build.yml"
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GRADLE_OPTS: -Dorg.gradle.configuration-cache=false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configure preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Accept Android SDK licenses and install packages
+        run: |
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Initialize Tauri Android project
+        run: npm run tauri -- android init
+
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-cleanup: on-success
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Android build attempt $attempt/3"
+            if npm run tauri -- android build --debug --apk --target aarch64; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "Android build failed after 3 attempts" >&2
+          exit 1
+
+      - name: Verify ARM64 APK output
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -type f | head -n 1)"
+          test -n "$APK"
+          echo "APK=$APK"
+          du -h "$APK"
+          unzip -Z1 "$APK" | grep '^lib/arm64-v8a/' | head -n 5
+          if unzip -Z1 "$APK" | grep -Eq '^lib/(armeabi-v7a|x86|x86_64)/'; then
+            echo "Unexpected non-ARM64 native libraries found in APK" >&2
+            exit 1
+          fi
+          for library in libclash.so libmihomo-jni.so libclash_party_mobile_lib.so; do
+            unzip -Z1 "$APK" | grep -qx "lib/arm64-v8a/$library" || {
+              echo "Required Android Mihomo runtime library is missing: $library" >&2
+              exit 1
+            }
+          done
+          echo "Verified packaged legacy Mihomo JNI runtime libraries."
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: clash-party-mobile-android-debug
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
