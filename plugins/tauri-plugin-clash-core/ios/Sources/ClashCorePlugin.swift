@@ -3,6 +3,10 @@ import Tauri
 import UIKit
 import WebKit
 
+private final class FetchSubscriptionArgs: Decodable {
+    let url: String
+}
+
 class ClashCorePlugin: Plugin {
     @objc public func runtimeInfo(_ invoke: Invoke) throws {
         invoke.resolve([
@@ -51,9 +55,45 @@ class ClashCorePlugin: Plugin {
     }
 
     @objc public func fetchSubscription(_ invoke: Invoke) throws {
-        // iOS currently falls back to the web fetch path until native URLSession
-        // support is connected to the Packet Tunnel implementation.
-        invoke.resolve(["content": "", "finalUrl": ""])
+        let args = try invoke.parseArgs(FetchSubscriptionArgs.self)
+        guard let url = URL(string: args.url),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else {
+            invoke.reject("Subscription URL must use HTTP or HTTPS")
+            return
+        }
+
+        var request = URLRequest(url: url, timeoutInterval: 25)
+        request.httpMethod = "GET"
+        request.setValue("ClashPartyMobile/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("text/yaml, text/plain, application/yaml, */*", forHTTPHeaderField: "Accept")
+
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            if let error {
+                invoke.reject(error.localizedDescription)
+                return
+            }
+            guard let response = response as? HTTPURLResponse else {
+                invoke.reject("Subscription server returned an invalid HTTP response")
+                return
+            }
+            guard (200...299).contains(response.statusCode) else {
+                invoke.reject("Subscription server returned HTTP \(response.statusCode)")
+                return
+            }
+            guard let data, data.count <= 5 * 1024 * 1024 else {
+                invoke.reject("Subscription is empty or exceeds the 5 MB limit")
+                return
+            }
+            guard let content = String(data: data, encoding: .utf8), !content.isEmpty else {
+                invoke.reject("Subscription response is not valid UTF-8 text")
+                return
+            }
+            invoke.resolve([
+                "content": content,
+                "finalUrl": response.url?.absoluteString ?? url.absoluteString
+            ])
+        }.resume()
     }
 
     @objc public func getLogs(_ invoke: Invoke) throws {
