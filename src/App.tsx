@@ -210,9 +210,10 @@ function Overview({ onNavigate, runtimeInfo, runtimeError }: { onNavigate: (page
         setVpnMessage('已提交停止请求')
       } else {
         const profiles = JSON.parse(localStorage.getItem('clash-party-mobile-profiles') || '[]') as StoredProfile[]
-        const profile = profiles[0]
+        const selectedProfileId = localStorage.getItem('clash-party-mobile-selected-profile')
+        const profile = profiles.find(item => item.id === selectedProfileId) ?? profiles[0]
         if (!profile?.content?.trim()) {
-          setVpnMessage('请先在「配置」页面导入或创建 YAML 配置')
+          setVpnMessage('请先在「配置」页面选择或导入 YAML 配置')
           return
         }
         const permission = await invoke<{ granted: boolean }>('plugin:clash-core|request_vpn_permission')
@@ -316,7 +317,13 @@ function ProfileManager() {
     try { return JSON.parse(localStorage.getItem('clash-party-mobile-profiles') || '[]') as StoredProfile[] }
     catch { return [] }
   })
-  const [selected, setSelected] = useState<string>('')
+  const [selected, setSelected] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('clash-party-mobile-selected-profile')
+      const stored = JSON.parse(localStorage.getItem('clash-party-mobile-profiles') || '[]') as StoredProfile[]
+      return saved && stored.some(profile => profile.id === saved) ? saved : (stored[0]?.id || '')
+    } catch { return '' }
+  })
   const [message, setMessage] = useState('配置文件仅保存在本机应用存储中')
   const [draftName, setDraftName] = useState('')
   const [subscriptionUrl, setSubscriptionUrl] = useState('')
@@ -325,6 +332,10 @@ function ProfileManager() {
   useEffect(() => {
     localStorage.setItem('clash-party-mobile-profiles', JSON.stringify(profiles))
   }, [profiles])
+
+  useEffect(() => {
+    localStorage.setItem('clash-party-mobile-selected-profile', selected)
+  }, [selected])
 
   async function importFile(file?: File) {
     if (!file) return
